@@ -235,21 +235,30 @@
       <legend class="proto-controls__label">Game</legend>
     </fieldset>
 
-    <!-- Each promotion's participation (rows built by js/lobby.js promoParticipation) + the minimum bet switch -->
+    <!-- Each promotion's participation (rows built by js/lobby.js promoParticipation) + the minimum bet
+         switch, in a modal dialog centred on the page (Esc, ✕ or a click outside closes it) -->
     <div class="proto-radios">
       <p class="proto-controls__label">Promo Participation</p>
-      <button class="proto-toggle proto-disclosure" type="button" id="participation-btn" aria-expanded="false" aria-controls="participation">
-        Set participation <span class="proto-disclosure__chevron" aria-hidden="true"></span>
+      <button class="proto-toggle" type="button" id="participation-btn" aria-haspopup="dialog" aria-controls="participation">
+        Set participation
       </button>
-      <div class="participation" id="participation" hidden>
-        <table class="participation__table">
-          <thead><tr><th scope="col">Promotion</th><th scope="col">Status</th></tr></thead>
-          <tbody id="participation-rows"></tbody>
-        </table>
-        <button class="proto-toggle" type="button" id="toggle-minbet" aria-pressed="true">
-          Minimum Bet Size met <span class="proto-toggle__switch" aria-hidden="true"></span>
-        </button>
-      </div>
+      <dialog class="participation" id="participation" aria-labelledby="participation-title">
+        <div class="participation__body">
+          <div class="participation__head">
+            <h2 class="participation__title" id="participation-title">Promo Participation</h2>
+            <button class="participation__close" type="button" aria-label="Close">
+              <img src="assets/icons/close-16.svg" width="16" height="16" alt="">
+            </button>
+          </div>
+          <table class="participation__table">
+            <thead><tr><th scope="col">Promotion</th><th scope="col">Status</th></tr></thead>
+            <tbody id="participation-rows"></tbody>
+          </table>
+          <button class="proto-toggle" type="button" id="toggle-minbet" aria-pressed="true">
+            Minimum Bet Size met <span class="proto-toggle__switch" aria-hidden="true"></span>
+          </button>
+        </div>
+      </dialog>
     </div>
   </aside>
   </div>

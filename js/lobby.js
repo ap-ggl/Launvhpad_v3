@@ -719,11 +719,11 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     if (card) set(card, e.target.value);
   });
 
-  openBtn?.addEventListener('click', () => {
-    const open = panel.hidden;
-    panel.hidden = !open;
-    openBtn.setAttribute('aria-expanded', String(open));
-  });
+  // Modal dialog: Esc closes natively; so do ✕ and a click on the backdrop (the dialog box itself has no
+  // padding, so a click that lands on the <dialog> element is outside its content)
+  openBtn?.addEventListener('click', () => panel.showModal());
+  panel.querySelector('.participation__close')?.addEventListener('click', () => panel.close());
+  panel.addEventListener('click', e => { if (e.target === panel) panel.close(); });
   minBetBtn?.addEventListener('click', () => {
     minBetMet = !minBetMet;
     minBetBtn.setAttribute('aria-pressed', String(minBetMet));

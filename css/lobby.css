@@ -141,27 +141,36 @@ img { display: block; }
 }
 .proto-radio:has(input:focus-visible) { outline: 2px solid var(--accent-1-bright); outline-offset: 2px; }
 
-/* Disclosure button (opens a panel below it) */
-.proto-disclosure__chevron {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  margin-right: 4px;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: rotate(45deg);
-  transition: transform 0.2s;
-}
-.proto-disclosure[aria-expanded="true"] .proto-disclosure__chevron { transform: translateY(3px) rotate(-135deg); }
-
-/* Promo participation panel: wider than the column so names and dropdowns sit side by side */
+/* Promo participation: modal dialog centred on the page */
 .participation {
-  width: 300px;
+  width: min(360px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: #22262e;
+  color: var(--white);
+  font-family: var(--font);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+}
+.participation::backdrop { background: rgba(0, 0, 0, 0.6); }
+.participation__body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
+  padding: 16px 20px 20px;
 }
-.participation[hidden] { display: none; }
+.participation__head { display: flex; align-items: center; justify-content: space-between; }
+.participation__title { margin: 0; font-size: 15px; font-weight: 700; }
+.participation__close {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-right: -6px;
+  border-radius: 6px;
+}
+.participation__close:hover { background: rgba(255, 255, 255, 0.1); }
+.participation__close:focus-visible { outline: 2px solid var(--accent-1-bright); }
 .participation__table {
   width: 100%;
   border-collapse: separate;
@@ -1952,7 +1961,6 @@ img { display: block; }
     margin: 0;
   }
   .proto-menu .proto-controls + .proto-controls { margin-top: 24px; }
-  .proto-menu .participation { width: auto; }
 
   .fs-prompt {
     position: fixed;
