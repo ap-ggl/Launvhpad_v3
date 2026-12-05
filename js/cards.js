@@ -106,7 +106,7 @@
       <div class="stats-bar__time">${countdown(card.countdown)}</div>
       <span class="stats-bar__icon${card.participation === 'ended' ? ' stats-bar__icon--ended' : ''}" aria-hidden="true">${window.monoIcon(card.icon)}</span>
       <div class="stats-bar__stats">${card.stats.map(s =>
-        `<div class="stats-bar__stat"><span>${s.label}</span><strong>${s.value}</strong></div>`).join('<i class="stats-bar__divider" aria-hidden="true"></i>')}</div>
+        `<div class="stats-bar__stat"><span>${s.label}</span><strong>${s.value}</strong></div>`).join('')}</div>
     </div>`;
 
   // Which status a card shows, in order: Ended wins; not joined → Join button; joined → Not Available

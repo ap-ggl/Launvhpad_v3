@@ -1223,9 +1223,10 @@ img { display: block; }
   white-space: nowrap;
 }
 .main-attraction { filter: drop-shadow(0 0 15px rgba(0, 0, 0, 0.75)); }
-.main-attraction span { font-size: 24px; line-height: 0.711; }
+.main-attraction span { font-size: 24px; font-weight: 700; line-height: 0.711; }
 .main-attraction strong {
   font-size: 40px;
+  font-weight: 700;   /* <strong> defaults to "bolder", which made it 900 */
   line-height: 0.711;
   color: var(--accent-1-mid);
   text-shadow: 0 0 6px rgba(255, 230, 162, 0.5);
@@ -1546,7 +1547,7 @@ img { display: block; }
 .btn--attention:hover { filter: brightness(1.1); }
 .btn--attention:active { filter: brightness(0.92); }
 /* ---------- Stats bar (Figma 7247:81484) ----------
-   Countdown | promo icon | stats. One stat takes the space of two; two share it with a divider. */
+   Countdown | promo icon | stats. One stat takes the space of two; two share it (no divider). */
 .stats-bar {
   flex: none;
   width: 100%;
@@ -1567,9 +1568,11 @@ img { display: block; }
   display: flex;
   justify-content: center;
 }
-/* Mono promo icon: 31px in a 39×40 slot (Figma 7247:81505), gold; ended campaigns grey */
-.stats-bar__icon { flex: none; width: 39px; height: 40px; padding: 4px; color: var(--accent-1-mid); }
-.stats-bar__icon > svg { display: block; width: 31px; height: 31px; margin-inline: auto; }
+/* Mono promo icon: 31px, gold; ended campaigns grey. Figma's slot is 39×40 (7247:81505); here it is 40 wide
+   (1px more right padding) so the two flexible columns beside it get whole pixels — a 39px slot put the
+   icon on a half pixel, and it visibly snapped when a card's transition ended. */
+.stats-bar__icon { flex: none; width: 40px; height: 40px; padding: 4px 5px 4px 4px; color: var(--accent-1-mid); }
+.stats-bar__icon > svg { display: block; width: 31px; height: 31px; }
 .stats-bar__icon--ended { color: var(--gray-mid); }
 .stats-bar__stats {
   flex: 1 0 0;
@@ -1591,9 +1594,8 @@ img { display: block; }
   white-space: nowrap;
 }
 .stats-bar__stats:has(> :nth-child(2)) .stats-bar__stat { flex: 0 0 70px; }
-.stats-bar__stat span { font-size: 12.227px; text-transform: uppercase; }
-.stats-bar__stat strong { font-size: 21.61px; color: var(--accent-1-mid); }
-.stats-bar__divider { flex: none; width: 1px; height: 20px; border-radius: 1px; background: rgba(255, 255, 255, 0.12); }
+.stats-bar__stat span { font-size: 12px; font-weight: 600; text-transform: uppercase; }
+.stats-bar__stat strong { font-size: 20px; font-weight: 600; color: var(--accent-1-mid); }
 
 /* ---------- Countdown (Figma "Coountdown" 7171:6543) ---------- */
 .countdown {
@@ -1767,6 +1769,7 @@ img { display: block; }
   z-index: 1;
   transform: translateY(calc(var(--k) * 8px)) scaleX(var(--sx));
   transition: opacity 0.2s ease, transform 0.25s var(--acc-ease);
+  will-change: transform;   /* stays on its own layer, so content doesn't re-snap when a transition ends */
 }
 .promo-card[data-stack="0"] { --k: 0; --sx: 1; z-index: 3; }
 .promo-card[data-stack="1"] { --k: 1; --sx: calc(362 / 386); z-index: 2; }
