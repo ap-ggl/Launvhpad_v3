@@ -12,3 +12,6 @@
 
 ## Full size
 - [ ] Animated backgrounds
+
+## Prototype controls
+- [ ] Add and remove promotions
