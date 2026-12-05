@@ -75,7 +75,7 @@
           <span class="s2-row" aria-hidden="true">
             <span class="s2-logo" data-node-id="7188:52398"><img src="assets/floating/logo-rewards-burst.svg" alt=""></span>
             <span class="s2-info" data-node-id="7188:52452"><strong class="s2-count"></strong><span>TICKETS</span></span>
-            <span class="s2-icon theme-ico" data-icon="raffles" data-node-id="5908:195984"></span>
+            <span class="s2-icon static-ico" data-icon="raffles" data-node-id="5908:195984"></span>
           </span>
           <span class="s2-fx" aria-hidden="true"></span>
         </button>
@@ -91,19 +91,19 @@
           </span>
           <span class="s1-msg is-shown" data-card="promo-raffles" data-stat="MY TICKETS" data-promo="rb" data-name="Rewards Burst Super Raffles">
             <span class="s1-msg__name">Rewards Burst</span><span class="s1-msg__stat"><strong></strong> Tickets</span>
-            <span class="overlay__s1-icon theme-ico" data-icon="raffles" aria-hidden="true"></span>
+            <span class="overlay__s1-icon static-ico" data-icon="raffles" aria-hidden="true"></span>
           </span>
           <span class="s1-msg" data-card="promo-tournament" data-stat="MY POSITION" data-promo="rb" data-name="Rewards Burst Tournament">
             <span class="s1-msg__name">Rewards Burst</span><span class="s1-msg__stat">Position <strong></strong></span>
-            <span class="overlay__s1-icon theme-ico" data-icon="trophy" aria-hidden="true"></span>
+            <span class="overlay__s1-icon static-ico" data-icon="trophy" aria-hidden="true"></span>
           </span>
           <span class="s1-msg" data-card="promo-prizedrops" data-stat="PRIZES LEFT" data-promo="rb" data-name="Rewards Burst Prize Drops">
             <span class="s1-msg__name">Rewards Burst</span><span class="s1-msg__stat"><strong></strong> Prizes</span>
-            <span class="overlay__s1-icon theme-ico" data-icon="box" aria-hidden="true"></span>
+            <span class="overlay__s1-icon static-ico" data-icon="box" aria-hidden="true"></span>
           </span>
           <span class="s1-msg" data-card="promo-raffles-ended" data-stat="MY TICKETS" data-promo="zgt" data-name="Zero Gravity Thrillzz Super Raffles (ended)">
             <span class="s1-msg__name">Zero Gravity Thrillzz</span><span class="s1-msg__stat"><strong></strong> Tickets</span>
-            <span class="overlay__s1-icon theme-ico theme-ico--ended" data-icon="raffles" aria-hidden="true"></span>
+            <span class="overlay__s1-icon static-ico static-ico--ended" data-icon="raffles" aria-hidden="true"></span>
           </span>
           <!-- Hint, last in the rotation: no campaign, so the promo background fades out while it shows -->
           <span class="s1-msg s1-msg--hint" data-name="launchpad"><span>Tap or swipe down to open</span></span>
@@ -135,19 +135,19 @@
             </span>
             <span class="fl-open__slides" aria-hidden="true">
               <span class="fl-slide is-shown" data-card="promo-raffles" data-stat="MY TICKETS" data-promo="rb" data-name="Super Raffles">
-                <span class="fl-open__icon theme-ico" data-icon="raffles"></span>
+                <span class="fl-open__icon static-ico" data-icon="raffles"></span>
                 <span class="fl-open__info"><strong></strong><span>TICKETS</span></span>
               </span>
               <span class="fl-slide" data-card="promo-tournament" data-stat="MY POSITION" data-promo="rb" data-name="Tournament">
-                <span class="fl-open__icon theme-ico" data-icon="trophy"></span>
+                <span class="fl-open__icon static-ico" data-icon="trophy"></span>
                 <span class="fl-open__info"><strong></strong><span>POSITION</span></span>
               </span>
               <span class="fl-slide" data-card="promo-prizedrops" data-stat="PRIZES LEFT" data-promo="rb" data-name="Prize Drops">
-                <span class="fl-open__icon theme-ico" data-icon="box"></span>
+                <span class="fl-open__icon static-ico" data-icon="box"></span>
                 <span class="fl-open__info"><strong></strong><span>PRIZES</span></span>
               </span>
               <span class="fl-slide" data-card="promo-raffles-ended" data-stat="MY TICKETS" data-promo="zgt" data-name="Zero Gravity Thrillzz Super Raffles (ended)">
-                <span class="fl-open__icon theme-ico theme-ico--ended" data-icon="raffles"></span>
+                <span class="fl-open__icon static-ico static-ico--ended" data-icon="raffles"></span>
                 <span class="fl-open__info"><strong></strong><span>TICKETS</span></span>
               </span>
             </span>
@@ -159,8 +159,7 @@
         <!-- State 3: full promo content, sized to the game area so it doesn't reflow while the overlay resizes -->
         <div class="overlay__s3">
         <div class="overlay__content" data-node-id="5908:195990">
-          <!-- Figma "List": cards side by side, one per tab in the tab bar below (same order).
-               Tapping a tab scrolls the list to its card. Only card 3 (Raffles) has content so far. -->
+          <!-- Figma "List": the cards, stacked as a deck (js/lobby.js cardDeck). Raffles is on top at first. -->
           <div class="promo-list" id="promo-list" data-node-id="5908:195995">
           <!-- Figma "Jackpot Card" (5935:309180): vertical list of jackpot sections, each with
                tickers and a horizontal "Curated Games" row. Rendered by js/lobby.js (jackpots). -->
@@ -486,49 +485,8 @@
           </div>
         </div>
 
-        <!-- Card stack view only: one dot per card, the top card's dot stretched (Figma 7199:13034) -->
+        <!-- One dot per card, the top card's dot stretched (Figma 7199:13034) -->
         <div class="deck-dots" aria-hidden="true" data-node-id="7199:13034"></div>
-
-        <nav class="tabbar" aria-label="Launchpad" data-node-id="5908:196085">
-          <!-- Selected tab's docked shape (not in Figma; from a reference image): drawn here, centred under
-               the card, so it can flare into the card's edge. Fixed 104×84 geometry — see css/lobby.css .tab-dock -->
-          <svg class="tab-dock" viewBox="0 0 104 84" width="104" height="84" aria-hidden="true">
-            <defs>
-              <linearGradient id="tab-dock-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#000" stop-opacity="0.85"/>
-                <stop offset="1" stop-color="#4a4a4a" stop-opacity="0.85"/>
-              </linearGradient>
-            </defs>
-            <path class="tab-dock__fill" d="M0 1A8 8 0 0 1 8 9V38A44 44 0 0 0 96 38V9A8 8 0 0 1 104 1Z"/>
-            <path class="tab-dock__line" d="M0 1A8 8 0 0 1 8 9V38A44 44 0 0 0 96 38V9A8 8 0 0 1 104 1"/>
-          </svg>
-          <div class="tabbar__scroll">
-            <button class="tab" type="button" aria-label="Slots">
-              <span class="tab__bg"><span class="tab__icon tab-ico" data-icon="s777"></span></span>
-            </button>
-            <button class="tab tab--active" type="button" aria-label="Super Raffles" aria-current="page">
-              <span class="tab__bg"><span class="tab__icon tab-ico" data-icon="raffles"></span></span>
-            </button>
-            <!-- Tournament tab (replaces Search) — trophy icon (Figma Icon_Trophy 2750:5250) -->
-            <button class="tab" type="button" aria-label="Tournament">
-              <span class="tab__bg"><span class="tab__icon tab-ico" data-icon="trophy"></span></span>
-            </button>
-            <button class="tab" type="button" aria-label="Prize Drop (new)">
-              <span class="tab__bg"><span class="tab__icon tab-ico" data-icon="box"></span></span>
-              <img class="tab__dot" src="assets/dot-notification-1.svg" width="12" height="12" alt="">
-            </button>
-            <!-- Ended Super Raffles: same raffles icon, greyed via the --ico-* colours (css/lobby.css .tab--ended) -->
-            <button class="tab tab--ended" type="button" aria-label="Super Raffles (ended)">
-              <span class="tab__bg"><span class="tab__icon tab-ico" data-icon="raffles"></span></span>
-            </button>
-            <button class="tab tab--muted" type="button" aria-label="Free Games">
-              <span class="tab__bg"><span class="tab__icon tab-ico" data-icon="free"></span></span>
-            </button>
-            <button class="tab" type="button" aria-label="Mini Games">
-              <span class="tab__bg"><span class="tab__icon tab-ico" data-icon="wheel"></span></span>
-            </button>
-          </div>
-        </nav>
 
         </div>
       </div>
@@ -578,29 +536,15 @@
     </fieldset>
 
     <fieldset class="proto-radios">
-      <legend class="proto-controls__label">Full view</legend>
-      <label class="proto-radio"><input type="radio" name="s3-view" value="tabs" checked> Tabs</label>
-      <label class="proto-radio"><input type="radio" name="s3-view" value="deck"> Card stack</label>
-      <label class="proto-radio"><input type="radio" name="s3-view" value="deck-v"> Card stack (vertical)</label>
-    </fieldset>
-
-    <fieldset class="proto-radios">
       <legend class="proto-controls__label">Triggers</legend>
       <button class="proto-toggle proto-action" type="button" id="trigger-ticket" data-closes-menu>Grant Ticket</button>
     </fieldset>
   </aside>
 
-  <!-- Right side: game texture behind the launchpad (options built by js/lobby.js) + operator theme -->
+  <!-- Right side: game texture behind the launchpad (options built by js/lobby.js) -->
   <aside class="proto-controls proto-controls--right" aria-label="Game">
     <fieldset class="proto-radios" id="game-radios">
       <legend class="proto-controls__label">Game</legend>
-    </fieldset>
-
-    <fieldset class="proto-radios">
-      <legend class="proto-controls__label">Operator theme</legend>
-      <label class="proto-radio"><input type="radio" name="theme" value="1" checked> Operator Theme 1</label>
-      <label class="proto-radio"><input type="radio" name="theme" value="2"> Operator Theme 2</label>
-      <label class="proto-radio"><input type="radio" name="theme" value="3"> Operator Theme 3</label>
     </fieldset>
   </aside>
   </div>

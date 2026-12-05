@@ -22,25 +22,16 @@
   --transp-black-25: rgba(0, 0, 0, 0.25);
   --transp-black-50: rgba(0, 0, 0, 0.5);
   --icon-background: #192b3f;
-  --tab-border: #7dcfff;
-  --tab-active-scale: 1.15;         /* selected tab in the tab carousel (not in Figma) */
-  --tabbar-h: 82px;                 /* Figma 52px + the removed 26px footer and its 4px gap */
-  --tab-lift: 8px;                  /* tabs sit this far above the bar's centre line (user tweak) */
-  --tab-dock-push: 14px;            /* tabs beside the docked tab shape move out by this (css/lobby.css .is-docked) */
   --section-open: #007d13;          /* prototype toggles */
   --section-handle-open: #a4832c;   /* open section handle (user override of the Figma green) */
   --notice: #f56000;                /* Prize Drops "Switch game to participate" */
 
-  /* Operator theme colours (set per theme on .screen[data-theme], see below)
+  /* Launchpad colours
      --lp-tint-rgb: launchpad background gradient colour, as "r, g, b" so it can take alpha
      --lp-section:  section handle base colour */
   --lp-tint-rgb: 4, 115, 180;      /* accent_2 - mid #0473b4 */
   --lp-section: #003b7d;           /* accent_2 - dark */
   --lp-scroll: #0066cc;            /* scrollbar handle — accent */
-  /* OKLCH hue rotation from the base blue (hue 244.5) to the theme's tint hue. Drives the tab icon
-     blues, tab outlines and the "Active & Joined" outline (css/lobby.css, "Operator hue") */
-  --theme-hue-shift: 0;
-  --tab-border-muted: rgba(125, 207, 255, 0.5);   /* --tab-border at 50% */
   --info-border: #0473b4;                         /* accent_2 - mid */
 
   /* type */
@@ -53,19 +44,4 @@
   /* frame */
   --screen-w: 402px;
   --screen-h: 874px;
-}
-
-/* ---------- Operator themes ---------- */
-/* Theme 1 = the Figma design (blue) — uses the :root defaults above */
-.screen[data-theme="2"] {          /* purple */
-  --lp-tint-rgb: 128, 52, 196;
-  --lp-section: #4a1f7d;
-  --lp-scroll: #8a3ad6;
-  --theme-hue-shift: 59.1;           /* tint hue 303.6 */
-}
-.screen[data-theme="3"] {          /* yellow */
-  --lp-tint-rgb: 212, 160, 0;
-  --lp-section: #7a5a00;
-  --lp-scroll: #d4a000;
-  --theme-hue-shift: -159.4;         /* tint hue 85.1 */
 }

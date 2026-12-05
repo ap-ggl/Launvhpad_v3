@@ -170,7 +170,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   const flOpen = document.querySelector('.fl-open');
   const STATES = { dropdown: ['0', '1', '2', '3'], floating: ['hidden', 'small', '3'] };   // Dropdown 0 = Hidden
   const s1Hide = document.querySelector('.overlay__s1-hide');
-  const HOME = { dropdown: '1', floating: 'small' };   // where ✕ / swipe-up from State 3 lands
+  const HOME = { dropdown: '1', floating: 'small' };   // where ✕ from State 3 lands
   const lpType = () => screen.dataset.lpType || 'dropdown';
   const overlay = document.querySelector('.overlay');
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -401,11 +401,9 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     setState('3');
   });
 
-  // Vertical swipe gestures (touch, pen or mouse drag):
-  //   swipe down on the State 1 strip / State 2 banner → State 3
-  //   swipe up from the bottom of State 3 (tab bar) → State 1
-  // Fires once the gesture passes the threshold and is clearly vertical; the click that ends a
-  // swipe is swallowed so it doesn't also press a tab.
+  // Vertical swipe gestures (touch, pen or mouse drag): swipe down on the State 1 strip / State 2
+  // banner → State 3. Fires once the gesture passes the threshold and is clearly vertical; the click
+  // that ends a swipe is swallowed so it doesn't also open the launchpad.
   function onSwipe(el, direction, action, threshold = 30) {
     if (!el) return;
     let start = null, fired = false;
@@ -455,8 +453,6 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   const toFull = () => { if (screen.dataset.lpState !== '3') setState('3'); };
   onSwipe(stateLayers[1], 'down', toFull);
   onSwipe(stateLayers[2], 'down', toFull);
-  const toStrip = () => { if (screen.dataset.lpState === '3') setState(HOME[lpType()]); };
-  onSwipe(document.querySelector('.tabbar'), 'up', toStrip);
   document.querySelectorAll('.card-title__close').forEach(btn => btn.addEventListener('click', () => setState(HOME[lpType()])));
   // Floating + Small by default (user choice); ?type=dropdown for States 1/2/3,
   // ?state=hidden|small|full|3 for Floating
@@ -702,37 +698,15 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   select(new URLSearchParams(location.search).get('game'));
 })();
 
-// Operator theme picker (right-hand panel) → data-theme on the screen; colours live in
-// css/tokens.css (--lp-tint-rgb, --lp-section). Deep link with ?theme=1|2|3.
-(function themePicker() {
-  const screen = document.querySelector('.screen');
-  const radios = [...document.querySelectorAll('input[name="theme"]')];
-  if (!screen || !radios.length) return;
-  const set = n => {
-    screen.dataset.theme = n;
-    radios.forEach(r => { r.checked = r.value === n; });
-  };
-  radios.forEach(r => r.addEventListener('change', () => set(r.value)));
-  const requested = new URLSearchParams(location.search).get('theme');
-  set(['1', '2', '3'].includes(requested) ? requested : '1');
-})();
-
-// Tab bar ↔ promo card list: tab i selects card i (one-to-one, same order). Both are carousels:
-// selecting a tab moves the highlight and smoothly centres the tab and its card. Either can be
-// swiped (touch/trackpad, CSS scroll-snap) or dragged with the mouse; when one settles, its centred
-// item is selected and the other follows. The tab bar also steps one tab per mouse-wheel notch.
-// The tab marked .tab--active in the markup (Raffles) is selected by default.
-(function tabCards() {
-  const tabs = [...document.querySelectorAll('.tabbar .tab')];
+// Full view: the promo cards form an endless deck (Figma "launchpad state3 - alt01.1" 7209:60342).
+// data-stack 0 = top card, 1–2 peek out below it, the rest wait hidden at the back. Swipe left to
+// advance (the top card flies out and goes to the back), swipe right for the exact reverse. The dots
+// show the top card. select(i) puts card i on top; lp:show-card does the same from the other states.
+(function cardDeck() {
   const list = document.getElementById('promo-list');
-  const strip = document.querySelector('.tabbar__scroll');
-  if (!list || !tabs.length) return;
+  if (!list) return;
   const cards = [...list.children];
   let title = null, titleText = null, marquee;
-  // Full view "Card stack" (Figma "launchpad state3 - alt01" 7197:5672): data-s3="deck" on the screen.
-  // The same cards form an endless deck instead of a side-by-side list; no tab bar.
-  const scr = document.querySelector('.screen');
-  const isDeck = () => scr?.dataset.s3 === 'deck';
   const dots = document.querySelector('.deck-dots');
   cards.forEach(() => dots?.append(document.createElement('i')));
   // Deck position of each card relative to the top one: 0 = top, 1–2 peek out behind it, the rest wait
@@ -785,141 +759,23 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   }).observe(list);
   document.fonts?.ready.then(fitTitle);
 
-  const cardLeft = i => cards[i].offsetLeft - cards[0].offsetLeft;
-  const nearest = () => {
-    let best = 0;
-    cards.forEach((_, k) => { if (Math.abs(cardLeft(k) - list.scrollLeft) < Math.abs(cardLeft(best) - list.scrollLeft)) best = k; });
-    return best;
-  };
   let current = -1;
-
-  function select(i, smooth = true, scrollList = true) {
+  function select(i) {
     current = i;
-    realigned = false;
-    const behavior = smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto';
-    tabs.forEach((t, k) => {
-      t.classList.toggle('tab--active', k === i);
-      if (k === i) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
-    });
     cards.forEach((c, k) => { c.inert = k !== i; });
     setTitle(cards[i]);
     layoutDeck();
-    // Card's left edge lines up with the list's 8px side padding (the deck doesn't scroll)
-    if (isDeck()) list.scrollLeft = 0;
-    else if (scrollList) list.scrollTo({ left: cardLeft(i), behavior });
-    const left = tabCentre(i) - strip.clientWidth / 2;
-    if (behavior === 'smooth' && Math.abs(left - strip.scrollLeft) > 1) autoScroll = true;
-    strip.scrollTo({ left, behavior });
-    markCentre(i);
   }
-
-  // Tab strip carousel. Same pattern as the card list below: settle → select the centred tab
-  // (which moves the card list); mouse drag pauses snapping and selects the nearest tab on release.
-  const tabCentre = k => tabs[k].offsetLeft + tabs[k].offsetWidth / 2;
-  const nearestTab = () => {
-    const mid = strip.scrollLeft + strip.clientWidth / 2;
-    let best = 0;
-    tabs.forEach((_, k) => { if (Math.abs(tabCentre(k) - mid) < Math.abs(tabCentre(best) - mid)) best = k; });
-    return best;
-  };
-  // The enlarged tab (.tab--centre) tracks whichever tab is nearest the centre while the user scrolls
-  // the strip, previewing where it will land; it's the selected tab otherwise. Our own glide to a
-  // selected tab (autoScroll) doesn't move it, so it doesn't ripple across the tabs passed on the way.
-  const markCentre = k => tabs.forEach((t, j) => t.classList.toggle('tab--centre', j === k));
-  // Docked: the selected tab joins its card (css .is-docked on the tab bar + that card) while nothing
-  // moves. Every scroll of the strip or the card list re-checks: it docks on the very frame both sit
-  // on the selected pair (not waiting for scrollend) and undocks otherwise. Never while a finger or
-  // the mouse is still dragging, so passing over the start position mid-swipe doesn't flash it.
-  const bar = strip.parentElement;
-  let touching = false;
-  [list, strip].forEach(el => el.addEventListener('pointerdown', () => { touching = true; }));
-  ['pointerup', 'pointercancel'].forEach(type => window.addEventListener(type, () => { touching = false; dock(); }));
-  const setDocked = on => {
-    bar.classList.toggle('is-docked', on);
-    cards.forEach((c, k) => c.classList.toggle('is-docked', on && k === current));
-  };
-  const dock = () => {
-    const near = (a, b) => Math.abs(a - b) < 2;
-    setDocked(!isDeck() && !touching && !dragging && !stripDrag
-      && near(list.scrollLeft, cardLeft(current)) && near(strip.scrollLeft, tabCentre(current) - strip.clientWidth / 2));
-  };
-  let autoScroll = false;
-  // A glide can settle on the selected pair a few px short (the browser re-snaps while tabs resize
-  // mid-glide), which also keeps it from docking. Once per selection, glide the rest of the way.
-  let realigned = false;
-  const realign = () => {
-    if (realigned) return;
-    const stripLeft = tabCentre(current) - strip.clientWidth / 2;
-    const stripOff = Math.abs(strip.scrollLeft - stripLeft) >= 2, listOff = Math.abs(list.scrollLeft - cardLeft(current)) >= 2;
-    if (!stripOff && !listOff) return;
-    realigned = true;
-    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-    if (stripOff) { autoScroll = behavior === 'smooth'; strip.scrollTo({ left: stripLeft, behavior }); }
-    if (listOff) list.scrollTo({ left: cardLeft(current), behavior });
-  };
-  let stripDrag = false, stripMoved = false, stripX = 0, stripScroll = 0, stripTimer;
-  const settleStrip = () => {
-    if (stripDrag || isDeck()) return;   // the strip is hidden in the card stack view
-    autoScroll = false;
-    const k = nearestTab();
-    if (k !== current) select(k); else { markCentre(k); realign(); }
-    dock();
-  };
-  if ('onscrollend' in window) strip.addEventListener('scrollend', settleStrip);
-  strip.addEventListener('scroll', () => {
-    dock();
-    if (!autoScroll) markCentre(nearestTab());
-    clearTimeout(stripTimer); stripTimer = setTimeout(settleStrip, 150);
-  }, { passive: true });
-
-  strip.addEventListener('pointerdown', e => {
-    autoScroll = false;   // the user takes over mid-glide
-    if (e.pointerType !== 'mouse' || e.button !== 0) return;
-    stripDrag = true; stripMoved = false;
-    stripX = e.clientX; stripScroll = strip.scrollLeft;
-  });
-  window.addEventListener('pointermove', e => {
-    if (!stripDrag) return;
-    const dx = e.clientX - stripX;
-    if (!stripMoved && Math.abs(dx) < 4) return;
-    if (!stripMoved) { stripMoved = true; strip.classList.add('is-dragging'); }
-    strip.scrollLeft = stripScroll - dx;
-  });
-  const releaseStrip = () => {
-    if (!stripDrag) return;
-    stripDrag = false;
-    if (!stripMoved) return;
-    strip.classList.remove('is-dragging');
-    select(nearestTab());
-  };
-  window.addEventListener('pointerup', releaseStrip);
-  window.addEventListener('pointercancel', releaseStrip);
-  strip.addEventListener('dragstart', e => e.preventDefault());
-  // Swallow the click that ends a drag so it doesn't press the tab under the pointer
-  strip.addEventListener('click', e => { if (stripMoved) { e.stopPropagation(); e.preventDefault(); stripMoved = false; } }, true);
-
-  // Vertical mouse wheel: one tab per notch (a free scroll would just snap back). Horizontal
-  // trackpad scrolls are left to the browser and snap natively.
-  let wheelUntil = 0;
-  strip.addEventListener('wheel', e => {
-    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
-    e.preventDefault();
-    if (e.timeStamp < wheelUntil) return;
-    wheelUntil = e.timeStamp + 250;
-    select(Math.min(tabs.length - 1, Math.max(0, current + Math.sign(e.deltaY))));
-  }, { passive: false });
-
-  tabs.forEach((t, i) => t.addEventListener('click', () => { select(i); dock(); }));   // undocks at once if a glide starts
-  select(Math.max(0, tabs.findIndex(t => t.classList.contains('tab--active'))), false);
-  // Floating Small summary tapped: jump (no glide) to that card before Full opens
+  select(Math.max(0, cards.findIndex(c => c.id === 'promo-raffles')));
+  // Summary tapped in another state: that card goes on top before Full opens
   document.addEventListener('lp:show-card', e => {
     const i = cards.findIndex(c => c.id === e.detail);
-    if (i >= 0) { select(i, false); dock(); }
+    if (i >= 0) select(i);
   });
 
   // Cards return to their default state (Main open, every list scrolled back to the start) once out
-  // of view: the other cards whenever the list settles on a card, and all cards a moment after the
-  // launchpad leaves State 3 (once the collapse has hidden them).
+  // of view: the old top card after each swipe, and all cards a moment after the launchpad leaves
+  // State 3 (once the collapse has hidden them).
   function resetCard(c) {
     c.dispatchEvent(new Event('promo:reset'));   // accordion → Main (promoAccordion)
     c.querySelectorAll('*').forEach(el => {
@@ -933,61 +789,6 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     if (screen.dataset.lpState !== '3') leaveTimer = setTimeout(() => cards.forEach(resetCard), 400);
   }).observe(screen, { attributes: true, attributeFilter: ['data-lp-state'] });
 
-  // Swipe settle → select the centred card's tab/title (list is already snapped there)
-  let dragging = false, releasing = false, settleTimer;
-  const settle = () => {
-    if (dragging || isDeck()) return;
-    if (releasing) { releasing = false; list.classList.remove('is-dragging'); }   // re-enable snap after the drag's glide
-    const i = nearest();
-    if (i !== current) select(i, true, false); else realign();
-    dock();
-    cards.forEach((c, k) => { if (k !== i) resetCard(c); });
-  };
-  // scrollend where supported, plus a debounced scroll as a backstop (scrollend isn't in Safari
-  // and can be missed); settle() is idempotent, so running twice is harmless.
-  if ('onscrollend' in window) list.addEventListener('scrollend', settle);
-  list.addEventListener('scroll', () => { dock(); clearTimeout(settleTimer); settleTimer = setTimeout(settle, 150); }, { passive: true });
-  dock();   // initial selection: docked from the start
-
-  // Mouse drag (touch/trackpad swipe natively). Snap is paused while dragging; on release we
-  // go to the nearest card, or the next one in the drag direction after a > 50px flick.
-  let startX = 0, lastX = 0, startScroll = 0, startIndex = 0, moved = false;
-  list.addEventListener('pointerdown', e => {
-    if (e.pointerType !== 'mouse' || e.button !== 0 || isDeck()) return;
-    if (e.target.closest('.jp-games__list')) return;   // jackpot game rows drag-scroll themselves
-    dragging = true; moved = false;
-    startX = lastX = e.clientX; startScroll = list.scrollLeft;
-    startIndex = nearest();   // the card actually on screen, even if a settle was missed
-  });
-  window.addEventListener('pointermove', e => {
-    if (!dragging) return;
-    lastX = e.clientX;
-    const dx = e.clientX - startX;
-    if (!moved && Math.abs(dx) < 5) return;
-    if (!moved) { moved = true; list.classList.add('is-dragging'); }
-    list.scrollLeft = startScroll - dx;
-  });
-  // Release (also on pointercancel, e.g. the browser taking over the gesture): settle on a card.
-  // Uses the last pointermove position, since a cancel event carries no useful coordinates.
-  const release = () => {
-    if (!dragging) return;
-    dragging = false;
-    if (!moved) return;
-    const dx = lastX - startX;
-    let i = nearest();
-    if (i === startIndex && Math.abs(dx) > 50) i = Math.min(cards.length - 1, Math.max(0, startIndex + (dx < 0 ? 1 : -1)));
-    releasing = true;               // snap stays off until this glide ends (settle)
-    select(i);
-    if (list.scrollLeft === cardLeft(i)) settle();   // already there: no scroll → no scrollend
-  };
-  window.addEventListener('pointerup', release);
-  window.addEventListener('pointercancel', release);
-  // Stop the browser's native image drag-and-drop (logos, tiles, icons): it would cancel the
-  // pointer mid-drag, leaving the carousel with snapping switched off.
-  list.addEventListener('dragstart', e => e.preventDefault());
-  // Swallow the click that ends a drag so it doesn't open a section or press a button
-  list.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
-
   // Card stack swipe (touch, pen or mouse); vertical drags are left alone so the card's own lists still
   // scroll. Everything is tied to the drag distance: p = 0 → 1 over half the card width, by transform
   // only (no relayout while dragging). Past the threshold the move completes; shorter drags spring back.
@@ -998,25 +799,10 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   //          again, and the third card fades out to the back.
   const FLY_MS = 250, THRESHOLD = 80, OFF = 460;   // keep FLY_MS in sync with .is-flying (css)
   let deckDrag = null, flying = false, swallow = false;
-  // Deck scales: the cards behind are the full height scaled down to Figma's 12px / 36px insets
-  let sy1 = 1, sy2 = 1;
-  const measureDeck = () => {
-    const h = list.clientHeight;
-    if (!h) return;
-    sy1 = (h - 24) / h; sy2 = (h - 72) / h;
-    list.style.setProperty('--sy1', sy1);
-    list.style.setProperty('--sy2', sy2);
-  };
-  new ResizeObserver(measureDeck).observe(list);
-  measureDeck();
   const lerp = (a, b, p) => a + (b - a) * p;
-  // Deck positions 0–2 as transforms: horizontal = cards behind to the right (scaled shorter),
-  // vertical (data-deck-dir="v") = cards behind below (scaled narrower). Match the css.
-  const TX = [0, 10, 20], SY = () => [1, sy1, sy2];
+  // Deck positions 0–2 as transforms: the cards behind sit lower and narrower. Match the css.
   const TY = [0, 10.667, 21.333], SX = [1, 362 / 386, 314 / 386];
-  const between = (from, to, p) => scr.dataset.deckDir === 'v'
-    ? `translateY(${lerp(TY[from], TY[to], p)}px) scaleX(${lerp(SX[from], SX[to], p)})`
-    : `translateX(${lerp(TX[from], TX[to], p)}px) scaleY(${lerp(SY()[from], SY()[to], p)})`;
+  const between = (from, to, p) => `translateY(${lerp(TY[from], TY[to], p)}px) scaleX(${lerp(SX[from], SX[to], p)})`;
   const offLeft = x => `translateX(${x}px) rotate(${x / 33}deg)`;   // the swiped-away card, left of the deck
   const follow = (d, p) => {
     if (d.mode === 'next') {
@@ -1032,7 +818,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   };
   const involved = d => [d.top, d.prev, d.next, d.third].filter(Boolean);
   list.addEventListener('pointerdown', e => {
-    if (!isDeck() || flying || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (flying || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const top = cards[current];
     if (!top.contains(e.target) || e.target.closest('.jp-games__list')) return;
     deckDrag = { top, x: e.clientX, y: e.clientY, dx: 0, active: false };
@@ -1096,34 +882,18 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
       d.top.classList.add('is-flying');
       d.top.style.transform = offLeft(-OFF);
       follow(d, 1);
-      finish(() => { select((current + 1) % cards.length, false); resetCard(d.top); });
+      finish(() => { select((current + 1) % cards.length); resetCard(d.top); });
     } else {                   // previous card lands on top; the others settle one place down
       d.prev.classList.add('is-flying');
       follow(d, 1);
       d.prev.style.transform = offLeft(0);
-      finish(() => { select((current - 1 + cards.length) % cards.length, false); resetCard(d.top); });
+      finish(() => { select((current - 1 + cards.length) % cards.length); resetCard(d.top); });
     }
   };
   window.addEventListener('pointerup', deckRelease);
   window.addEventListener('pointercancel', deckRelease);
   list.addEventListener('click', e => { if (swallow) { e.stopPropagation(); e.preventDefault(); swallow = false; } }, true);
   list.addEventListener('pointerdown', () => { swallow = false; }, true);
-
-  // Full view option (prototype control, ?s3=deck | deck-v): Tabs (default), Card stack, or Card stack
-  // laid out vertically (same deck and swipe, cards behind peek out below)
-  const viewRadios = [...document.querySelectorAll('input[name="s3-view"]')];
-  const setView = v => {
-    if (!scr) return;
-    scr.dataset.s3 = v === 'tabs' ? 'tabs' : 'deck';
-    scr.dataset.deckDir = v === 'deck-v' ? 'v' : 'h';
-    viewRadios.forEach(r => { r.checked = r.value === v; });
-    cards.forEach(c => { c.style.transform = ''; c.classList.remove('is-swiping', 'is-flying'); });
-    select(current, false);
-    dock();
-  };
-  viewRadios.forEach(r => r.addEventListener('change', () => setView(r.value)));
-  const s3Param = new URLSearchParams(location.search).get('s3');
-  setView(['deck', 'deck-v'].includes(s3Param) ? s3Param : 'tabs');
 })();
 
 // Mobile (≤ 700px): scale the 402px-wide screen to the viewport width and give it an unscaled

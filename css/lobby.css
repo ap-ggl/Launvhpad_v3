@@ -333,7 +333,7 @@ img { display: block; }
    One element; each state sets its size, side inset, blur and shadow, and fades in its own
    background + content layer. All of it transitions, so switching state animates both ways.
 
-   State 3 (Figma "Launchpad - Overlay"): full height minus 12px, blur 16, white 5% fill.
+   State 3 (Figma "Launchpad - Overlay"): full height of the game area, blur 16, white 5% fill.
    State 1 (Figma "Launchpad_Stage1"):    28px strip inset 4px each side, blur 4.
    Both: 16px bottom radius + 1px accent_1-mid stroke on the bottom edge. */
 .game-area { container-type: size; }   /* lets State 3 content size itself to the game area (cqw/cqh) */
@@ -411,10 +411,9 @@ img { display: block; }
 }
 .overlay__s1 { width: 100%; }
 /* Swipe zones (js/lobby.js onSwipe): stop the browser using vertical drags for page scroll /
-   pull-to-refresh. The tab bar still pans horizontally. */
+   pull-to-refresh. */
 .overlay__s1,
 .overlay__s2 { touch-action: none; }
-.tabbar__scroll { touch-action: pan-x; }
 /* Alternating messages: the shown one sits in place, the hidden one waits below and the
    outgoing one leaves upwards, so each swap reads as a short upward roll. */
 .s1-msg {
@@ -546,25 +545,27 @@ img { display: block; }
 .s2-icon { flex: none; width: 42px; height: 42px; margin: 0 2.5px; overflow: hidden; }
 .s2-fx { inset: 0; pointer-events: none; }
 
-/* State 3 content: fixed to the State 3 size (game area − 12px) and centred, so it keeps its
-   layout while the overlay shrinks around it; it slides up + fades when leaving State 3. */
+/* State 3 content: fixed to the State 3 size (the game area) and centred, so it keeps its
+   layout while the overlay shrinks around it; it slides up + fades when leaving State 3.
+   12px above and below the content; the deck dots sit under the cards. */
 .overlay__s3 {
   position: absolute;
   top: 0;
   left: 50%;
   z-index: 1;
   width: 100cqw;
-  height: calc(100cqh - 12px);
+  height: 100cqh;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding-top: 16px;   /* room above the cards now that the header row is gone */
+  gap: 8px;
+  padding: 12px 0;
   opacity: 0;
   transform: translate(-50%, -24px);
   transition: opacity calc(var(--lp-out-dur) * 1.3) ease, transform calc(var(--lp-out-dur) * 2) var(--lp-ease);
 }
 
 /* --- State 3 --- */
+.screen[data-lp-state="3"] .overlay { height: 100%; }
 .screen[data-lp-state="3"] .overlay__bg--s3 { opacity: 1; }
 .screen[data-lp-state="3"] .overlay__s3 {
   opacity: 1;
@@ -886,7 +887,7 @@ img { display: block; }
 /* Padding keeps the first/last letter clear of the feather at each end of the scroll */
 .card-title__text.is-overflowing .card-title__inner { padding: 0 16px; }
 
-/* 682 with jackpot, 750 without (the Figma header row was removed). Side padding lives on .promo-list. */
+/* Fills State 3 between the 12px top padding and the deck dots */
 .overlay__content {
   flex: 1 0 0;
   min-height: 0;
@@ -905,8 +906,8 @@ img { display: block; }
   border-radius: 8px;
   background: rgba(0, 0, 0, 0.75);
 }
-/* The stroke is an inset shadow (takes no layout space: Main 524 + 4×30 + 8 = 652) on an overlay, so
-   the docked card can mask a gap in it where the selected tab joins (.is-docked, css below). */
+/* The stroke is an inset shadow (takes no layout space: Main 524 + 4×30 + 8 = 652) on an overlay,
+   so it can stay above the deck's black cover (css below). */
 .promo-card::after {
   content: "";
   position: absolute;
@@ -1000,7 +1001,7 @@ img { display: block; }
   height: 67px;
   border-top: 1px solid rgba(255, 255, 255, 0);
   border-radius: 100px;
-  background: var(--lp-scroll);   /* theme colour, see css/tokens.css */
+  background: var(--lp-scroll);   /* see css/tokens.css */
   box-shadow: 0 4px 4px 2px rgba(0, 0, 0, 0.25);
 }
 
@@ -1613,10 +1614,10 @@ img { display: block; }
   object-fit: contain;
 }
 
-/* Themed static icons (js/tab-icons.js fills them with the tab icon art): State 1 + 2.
+/* Static icons (js/tab-icons.js fills them with the tab icon art): State 1 + 2.
    Base style has zero specificity so each spot's own positioning (absolute in State 1 / 2) wins. */
-:where(.theme-ico) { display: block; position: relative; }
-.theme-ico > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+:where(.static-ico) { display: block; position: relative; }
+.static-ico > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -1744,7 +1745,7 @@ img { display: block; }
    that touches the open panel — set by js/lobby.js via .is-open / .is-after-open. */
 .info-handle {
   --tint: 0;
-  --base: var(--lp-section);   /* theme colour, see css/tokens.css */
+  --base: var(--lp-section);   /* see css/tokens.css */
   flex: none;
   width: 100%;
   height: 30px;
@@ -1786,111 +1787,9 @@ img { display: block; }
 .info-handle:hover { filter: brightness(1.12); }
 .info-handle img { width: 26px; height: 26px; }
 
-/* ---------- Tab bar (Frame 11) ----------
-   Bottom of State 3. Figma has a 52px bar above a 26px balance footer; the footer was removed on
-   request and the bar took its height (--tabbar-h). Tabs sit --tab-lift above its centre line. */
-.tabbar {
-  flex: none;
-  position: relative;
-  height: var(--tabbar-h);
-}
-/* The strip overhangs the bar by 16px top and bottom (raised by --tab-lift) so the selected icon's glow,
-   sparkles and the prize box lid have room; it clips vertically because it scrolls sideways. Only the
-   tabs take pointer events, so the overhang doesn't block the card above. */
-.tabbar__scroll {
-  position: absolute;
-  top: calc(-16px - var(--tab-lift));
-  left: 0;
-  width: 402px;
-  height: calc(100% + 32px);
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  /* Carousel (js/lobby.js tabCards): the selected tab snaps to the centre, under its card. Half a
-     strip of padding each side lets the first and last tabs reach the centre too. */
-  padding: 0 calc(50% - 31px);
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  /* Same gradient as assets/tabbar-mask.svg — inlined because file:// blocks SVG mask URLs */
-  -webkit-mask-image: linear-gradient(to right, transparent 1%, #000 4%, #000 96%, transparent 99%);
-  mask-image: linear-gradient(to right, transparent 1%, #000 4%, #000 96%, transparent 99%);
-}
-.tabbar__scroll::-webkit-scrollbar { display: none; }
-.tabbar__scroll.is-dragging { scroll-snap-type: none; }
-
-.tab {
-  position: relative;
-  flex: none;
-  width: 62px;
-  height: 48px;
-  pointer-events: auto;
-  scroll-snap-align: center;
-  scroll-snap-stop: always;   /* one tab per swipe, like the cards */
-  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.3);
-}
-/* Centred tab is slightly larger than the rest (not in Figma). It's the selected tab, except mid-swipe,
-   when it previews the tab the strip will land on (js/lobby.js tabCards). */
-.tab--centre { transform: scale(var(--tab-active-scale)); }
-.tab__bg {
-  position: absolute;
-  inset: 0;
-  border: 1px solid var(--tab-border);
-  border-radius: 24px;   /* = half the tab height (pill) */
-  background: rgba(0, 0, 0, 0.5);
-  overflow: hidden;
-}
-.tab__icon {
-  position: absolute;
-  top: 7px;
-  bottom: 7px;
-  left: 50%;
-  aspect-ratio: 1;
-  transform: translateX(-50%);
-  overflow: hidden;
-}
-.tab__icon > img { position: absolute; inset: 0; width: 100%; height: 100%; }
-
-/* Animated SVG icons (js/tab-icons.js): art fills the 32px icon box; glow, sparkles and the box
-   lid draw outside it, so neither the icon nor the tab background clips them */
-.tab__bg:has(.tab-ico) { overflow: visible; }
-.tab-ico { overflow: visible; }
-.tab-ico__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.tab-ico__svg .sp { fill: #fff6c8; transform-box: view-box; transform-origin: 0 0; }   /* sparkles scale around their own position */
-.tab-ico__svg :is(g, path, ellipse, circle) { transform-box: fill-box; transform-origin: center; }
-.tab-ico__svg :is([data-part="medRibA"], [data-part="medRibB"], [data-part="ribL"], [data-part="ribR"]) { transform-origin: 50% 100%; }
-.tab-ico__svg :is([data-part="lidRibL"], [data-part="lidRibR"]) { transform-origin: 50% 0%; }
-.tab-ico__svg [data-part="reel"] { transform-box: view-box; }
-/* Free Games grows around the icon centre: its bounding box includes the clipped reel stack, whose
-   centre moves while the reel spins, which made the icon drift up and snap back */
-.tab-ico__svg [data-part="fgAll"] { transform-box: view-box; transform-origin: 50px 50px; }
-/* Icon colours: each --ico-* falls back to the reference artwork's colour. The blues follow the
-   operator theme: each keeps its own OKLCH lightness + chroma and its hue is rotated by
-   --theme-hue-shift (css/tokens.css), so shading stays the same and only the hue changes. Resolved
-   once at style time — no per-frame cost. Browsers without relative colour keep the original blues.
-   Golds and ticket paper are not themed. The ended raffle uses the expired-campaign greys. */
-@supports (color: oklch(from red l c h)) {
-  /* Operator hue: outlines that follow the theme the same way (tabs, "Active & Joined") */
-  .screen {
-    --tab-border:       oklch(from #7dcfff l c calc(h + var(--theme-hue-shift)));
-    --tab-border-muted: oklch(from #7dcfff l c calc(h + var(--theme-hue-shift)) / 0.5);
-    --info-border:      oklch(from #0473b4 l c calc(h + var(--theme-hue-shift)));
-  }
-  .tab-ico,
-  .theme-ico {
-    --ico-blue:       oklch(from #0096ee l c calc(h + var(--theme-hue-shift)));
-    --ico-blue-mid:   oklch(from #0473b4 l c calc(h + var(--theme-hue-shift)));
-    --ico-blue-light: oklch(from #69caff l c calc(h + var(--theme-hue-shift)));
-    --ico-blue-deep:  oklch(from #13557e l c calc(h + var(--theme-hue-shift)));
-    --ico-inside:     oklch(from #06263f l c calc(h + var(--theme-hue-shift)));
-    --ico-inside-l:   oklch(from #0a5c8f l c calc(h + var(--theme-hue-shift)));
-    --ico-inside-r:   oklch(from #0b4a74 l c calc(h + var(--theme-hue-shift)));
-  }
-}
-.tab--ended .tab-ico,
-.theme-ico.theme-ico--ended {
+/* Static icon colours: each --ico-* falls back to the reference artwork's colour. The ended raffle
+   uses the expired-campaign greys. */
+.static-ico.static-ico--ended {
   --ico-blue: #a4a4a4;
   --ico-blue-mid: #808080;
   --ico-blue-light: #d9d9d9;
@@ -1900,158 +1799,39 @@ img { display: block; }
   --ico-gold-light: #d9d9d9;
   --ico-paper: #ededed;
 }
-.tab__icon--search > img { top: -15.1%; left: -15.27%; width: 115.27%; height: 115.1%; }
-.tab__icon--free > img { top: 0; left: -0.07%; width: 99.65%; height: 97%; }
 
-.tab__bg {
-  transition: background-color 0.15s ease, border-color 0.15s ease, filter 0.15s ease, translate 0.15s ease;
-}
-
-/* Icons are 32px; the selected tab's icon scales up to 52px (the Figma selected-tab size),
-   spilling past the 48px tab. The tab's own scale is divided out so the icon stays at 52px. */
-.tab__icon {
-  transform-origin: 50% 50%;
-  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.3);
-}
-/* .is-open: set by js/tab-icons.js once the selected tab has joined its card */
-.tab__icon.is-open { transform: translateX(-50%) scale(1.625); }
-.tab--centre .tab__icon.is-open { transform: translateX(-50%) scale(calc(1.625 / var(--tab-active-scale))); }
-.tab--muted .tab__bg {
-  border-color: var(--tab-border-muted);
-  background: rgba(255, 255, 255, 0.2);
-}
-/* Selected tab (any tab; js/lobby.js moves .tab--active). After --muted so it wins. The yellow fill
-   was dropped once the animated icons brought their own glow; border + drop shadow remain. */
-.tab--active .tab__bg {
-  overflow: visible;
-  border-color: rgba(255, 226, 109, 0.5);
-  filter: drop-shadow(0 0 2px var(--accent-1-bright));
-}
-/* Docked (not in Figma): while nothing is scrolling, the selected tab joins its card. The joined shape
-   (.tab-dock, an SVG in the tab bar under the strip) hangs from the card's bottom edge: its gold outline
-   continues the card stroke through two 8px concave flares, runs down straight sides 88px apart and
-   rounds off at the bottom — wider than a tab. The tab's own pill hides meanwhile; its icon stays.
-   js/lobby.js tabCards toggles .is-docked on the tab bar and the selected card. */
-.tab-dock {
-  position: absolute;
-  top: -6px;                        /* svg y 0 = card stroke top: 4px gap above the bar + the 2px stroke */
-  left: 50%;
-  overflow: visible;
-  pointer-events: none;
-  opacity: 0;
-  transform: translateX(-50%) scaleY(0.6);
-  transform-origin: top;
-  transition: opacity 0.15s ease, transform 0.15s ease;
-}
-.tab-dock__fill { fill: url(#tab-dock-fill); }
-.tab-dock__line { fill: none; stroke: var(--accent-1-dark); stroke-width: 2; }
-.tabbar.is-docked .tab-dock {
-  opacity: 1;
-  transform: translateX(-50%);
-  transition-duration: 0.08s;
-}
-.tabbar.is-docked .tab--active.tab--centre .tab__bg {
-  border-color: transparent;
-  background-color: transparent;
-  filter: none;
-  transition-duration: 0.08s;
-}
-/* The shape is wider than a tab, so the tabs either side of it move out by --tab-dock-push, leaving the
-   usual 12px gap to its sides (tab half-width 31 + gap 12 = 43 → shape half-width 45 + gap 12 = 57).
-   Only the tabs' contents move: moving the .tab itself would shift its scroll-snap area, and a tap on
-   a pushed tab would then glide to the shifted spot, stop off-centre and never dock. */
-.tabbar.is-docked .tab:has(~ .tab--active.tab--centre) > * { translate: calc(-1 * var(--tab-dock-push)) 0; }
-.tabbar.is-docked .tab--active.tab--centre ~ .tab > * { translate: var(--tab-dock-push) 0; }
-/* …and the card's bottom stroke opens where the shape's outline takes over (flares included) */
-.promo-card.is-docked::after {
-  --gap: 104px;
-  -webkit-mask:
-    linear-gradient(#000 0 0) top / 100% calc(100% - 2px) no-repeat,
-    linear-gradient(to right, #000 calc(50% - var(--gap) / 2), transparent 0 calc(50% + var(--gap) / 2), #000 0) bottom / 100% 2px no-repeat;
-  mask:
-    linear-gradient(#000 0 0) top / 100% calc(100% - 2px) no-repeat,
-    linear-gradient(to right, #000 calc(50% - var(--gap) / 2), transparent 0 calc(50% + var(--gap) / 2), #000 0) bottom / 100% 2px no-repeat;
-}
-
-/* ---------- Promo card list (Figma "List") ----------
-   Cards sit side by side. Swipe (touch/trackpad) or drag (mouse, js/lobby.js) to move between
-   them; scroll-snap centres the nearest card. Tabs scroll it programmatically.
-   8px gap + 8px side padding: neighbours start exactly at the screen edge, so one card shows. */
+/* ---------- Full view: card stack (Figma "launchpad state3 - alt01.1" 7209:60342) ----------
+   The promo cards form an endless deck. The top card is the full 386px width and 21.33px shorter
+   than the list; the next two peek out below it, each 10.67px lower and narrower (inset 12 / 36px
+   each side, as a horizontal scale), covered in black. The rest wait hidden at the back. js/lobby.js
+   cardDeck sets data-stack (0 = top) and handles the swipe. Scaling (not resizing) means a card's
+   content is never re-laid out when it moves up — it just scales into place. */
 .promo-list {
-  height: 100%;
-  display: flex;
-  gap: 8px;
-  padding: 0 8px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: 8px;
-  scrollbar-width: none;
-}
-.promo-list::-webkit-scrollbar { display: none; }
-.promo-list img { -webkit-user-drag: none; user-select: none; }   /* no native image drag mid-swipe */
-.promo-list.is-dragging { scroll-snap-type: none; cursor: grabbing; user-select: none; }
-.promo-list > .promo-card {
-  flex: none;
-  width: 386px;
-  scroll-snap-align: center;
-  scroll-snap-stop: always;   /* one card per swipe */
-}
-
-/* ---------- Full view "Card stack" (Figma "launchpad state3 - alt01" 7197:5672, data-s3="deck") ----------
-   No tab bar; the overlay fills the game area (12px above and below the content). The top card is
-   370px wide; the next two peek out to its right, each 10px further over and shorter (inset 12 / 36px
-   top and bottom), covered in black. The rest wait hidden at the back. js/lobby.js tabCards sets
-   data-stack (0 = top) and handles the swipe. Every card keeps the full height; the shorter cards
-   behind are a vertical scale (--sy1 / --sy2, set by js from the list height), so a card's content is
-   never re-laid out when it moves up — it just scales into place. Figma shows two cards behind; a third wouldn't fit the
-   402px width at the same 10px step. */
-.screen[data-s3="deck"] .tabbar { display: none; }
-.screen[data-s3="deck"][data-lp-state="3"] .overlay { height: 100%; }
-.screen[data-s3="deck"] .overlay__s3 {
-  height: 100cqh;
-  gap: 8px;
-  padding: 12px 0;
-}
-.screen[data-s3="deck"] .promo-list {
   position: relative;
-  display: block;
-  padding: 0;
+  height: 100%;
   overflow: hidden;
-  scroll-snap-type: none;
   touch-action: pan-y;   /* horizontal drags are the deck swipe (js) */
 }
-.screen[data-s3="deck"] .promo-list > .promo-card {
+.promo-list img { -webkit-user-drag: none; user-select: none; }   /* no native image drag mid-swipe */
+.promo-list > .promo-card {
   --k: 2;
-  --sy: var(--sy2, 0.91);
+  --sx: calc(314 / 386);
   position: absolute;
   top: 0;
-  bottom: 0;
+  bottom: 21.333px;
   left: 8px;
-  width: 370px;
+  width: 386px;
   height: auto;
   z-index: 1;
-  transform: translateX(calc(var(--k) * 10px)) scaleY(var(--sy));
+  transform: translateY(calc(var(--k) * 10.667px)) scaleX(var(--sx));
   transition: opacity 0.2s ease, transform 0.25s var(--acc-ease);
 }
-.screen[data-s3="deck"] .promo-card[data-stack="0"] { --k: 0; --sy: 1; z-index: 3; }
-.screen[data-s3="deck"] .promo-card[data-stack="1"] { --k: 1; --sy: var(--sy1, 0.97); z-index: 2; }
-.screen[data-s3="deck"] .promo-card[data-stack="hidden"] { z-index: 0; opacity: 0; visibility: hidden; }
-/* Vertical variant (Figma "launchpad state3 - alt01.1" 7209:60342, data-deck-dir="v"): the cards behind
-   peek out below instead of to the right — each 10.67px lower and narrower (inset 12 / 36px each side,
-   as a horizontal scale). The top card is the full 386px width and 21.33px shorter than the list. */
-.screen[data-s3="deck"][data-deck-dir="v"] .promo-list > .promo-card {
-  --sx: calc(314 / 386);
-  bottom: 21.333px;
-  width: 386px;
-  transform: translateY(calc(var(--k) * 10.667px)) scaleX(var(--sx));
-}
-.screen[data-s3="deck"][data-deck-dir="v"] .promo-card[data-stack="0"] { --sx: 1; }
-.screen[data-s3="deck"][data-deck-dir="v"] .promo-card[data-stack="1"] { --sx: calc(362 / 386); }
+.promo-card[data-stack="0"] { --k: 0; --sx: 1; z-index: 3; }
+.promo-card[data-stack="1"] { --k: 1; --sx: calc(362 / 386); z-index: 2; }
+.promo-card[data-stack="hidden"] { z-index: 0; opacity: 0; visibility: hidden; }
 /* Black cover over the cards behind (no content shows, no blur needed under it); it fades out quickly
    once a card reaches the top, so its content appears as it settles */
-.screen[data-s3="deck"] .promo-card::before {
+.promo-card::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -2061,27 +1841,26 @@ img { display: block; }
   pointer-events: none;
   transition: opacity 0.15s ease 0.12s;
 }
-.screen[data-s3="deck"] .promo-card[data-stack="0"]::before { opacity: 0; }
+.promo-card[data-stack="0"]::before { opacity: 0; }
 /* …and while the top card is dragged, the card underneath uncovers in step with the drag (--cover set
    by the js deck swipe: 1 = covered, 0 = at half the card width out). is-following turns transitions
    off so the cards track the finger; on release they're back on for the spring-back / move-up. */
-.screen[data-s3="deck"] .promo-card.is-revealing::before { opacity: var(--cover, 1); transition: opacity 0.2s ease; }
-.screen[data-s3="deck"] .promo-card.is-following,
-.screen[data-s3="deck"] .promo-card.is-following::before { transition: none; }
-.screen[data-s3="deck"] .promo-card:not([data-stack="0"]):not(.is-incoming) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.promo-card.is-revealing::before { opacity: var(--cover, 1); transition: opacity 0.2s ease; }
+.promo-card.is-following,
+.promo-card.is-following::before { transition: none; }
+.promo-card:not([data-stack="0"]):not(.is-incoming) { -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* Swipe right: the previous top card comes back from the back of the deck, uncovered, above the rest */
-.screen[data-s3="deck"] .promo-card.is-incoming { z-index: 4; opacity: 1; visibility: visible; }
-.screen[data-s3="deck"] .promo-card.is-incoming::before { opacity: 0; }
-.screen[data-s3="deck"] .promo-card::after { z-index: 5; }   /* gold stroke stays on top of the cover */
-.screen[data-s3="deck"] .promo-card.is-swiping { transition: none; user-select: none; }
-.screen[data-s3="deck"] .promo-card.is-flying { transition: transform 0.25s cubic-bezier(0.4, 0, 1, 1); }
-.screen[data-s3="deck"] .promo-card.is-incoming.is-flying { transition: transform 0.25s cubic-bezier(0, 0, 0.2, 1); }   /* lands, easing out */
-.screen[data-s3="deck"] .promo-card.no-anim,
-.screen[data-s3="deck"] .promo-card.no-anim::before { transition: none; }
+.promo-card.is-incoming { z-index: 4; opacity: 1; visibility: visible; }
+.promo-card.is-incoming::before { opacity: 0; }
+.promo-card::after { z-index: 5; }   /* gold stroke stays on top of the cover */
+.promo-card.is-swiping { transition: none; user-select: none; }
+.promo-card.is-flying { transition: transform 0.25s cubic-bezier(0.4, 0, 1, 1); }
+.promo-card.is-incoming.is-flying { transition: transform 0.25s cubic-bezier(0, 0, 0.2, 1); }   /* lands, easing out */
+.promo-card.no-anim,
+.promo-card.no-anim::before { transition: none; }
 
-/* Dots under the deck: 8px, 10px apart; the top card's dot is a 61px pill */
-.deck-dots { display: none; }
-.screen[data-s3="deck"] .deck-dots {
+/* Dots under the deck (Figma 7199:13034): 8px, 10px apart; the top card's dot is a 61px pill */
+.deck-dots {
   flex: none;
   display: flex;
   justify-content: center;
@@ -2097,14 +1876,6 @@ img { display: block; }
   transition: width 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 .deck-dots i.is-active { width: 61px; }
-.tab__dot {
-  transition: translate 0.15s ease;
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 12px;
-  height: 12px;
-}
 
 :focus-visible { outline: 2px solid var(--accent-1-bright); outline-offset: 2px; }
 
