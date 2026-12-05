@@ -603,6 +603,64 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   select(new URLSearchParams(location.search).get('game'));
 })();
 
+// Promo participation (right-hand prototype panel). "Set participation" opens a table with one
+// dropdown per promotion (Not Joined / Joined / Ended / Not Available) and the "Minimum Bet Size met"
+// switch. Each change re-renders that card's status slot (js/cards.js promoStatus picks the Join button
+// or a status variant); tapping Join on a card sets it to Joined.
+(function promoParticipation() {
+  const api = window.promoCards;
+  const rows = document.getElementById('participation-rows');
+  const panel = document.getElementById('participation');
+  const openBtn = document.getElementById('participation-btn');
+  const minBetBtn = document.getElementById('toggle-minbet');
+  if (!api || !rows) return;
+  const OPTIONS = [['not-joined', 'Not Joined'], ['joined', 'Joined'], ['ended', 'Ended'], ['not-available', 'Not Available']];
+  let minBetMet = true;
+
+  const render = card => {
+    const el = document.getElementById(card.id);
+    if (!el) return;
+    el.querySelector('.promo-status-row').innerHTML = api.promoStatus(card, minBetMet);
+    el.querySelector('.stats-bar__icon')?.classList.toggle('static-ico--ended', card.participation === 'ended');
+  };
+  const set = (card, value) => {
+    card.participation = value;
+    rows.querySelector(`select[data-card="${card.id}"]`).value = value;
+    render(card);
+  };
+
+  rows.innerHTML = api.list.map(card => `
+    <tr>
+      <th scope="row"><label for="part-${card.id}">${card.name}</label></th>
+      <td><select class="participation__select" id="part-${card.id}" data-card="${card.id}">
+        ${OPTIONS.map(([v, t]) => `<option value="${v}"${v === card.participation ? ' selected' : ''}>${t}</option>`).join('')}
+      </select></td>
+    </tr>`).join('');
+  rows.addEventListener('change', e => {
+    const card = api.list.find(c => c.id === e.target.dataset.card);
+    if (card) set(card, e.target.value);
+  });
+
+  openBtn?.addEventListener('click', () => {
+    const open = panel.hidden;
+    panel.hidden = !open;
+    openBtn.setAttribute('aria-expanded', String(open));
+  });
+  minBetBtn?.addEventListener('click', () => {
+    minBetMet = !minBetMet;
+    minBetBtn.setAttribute('aria-pressed', String(minBetMet));
+    api.list.forEach(render);
+  });
+
+  // Join on a card → Joined (the status takes the button's place)
+  document.getElementById('promo-list')?.addEventListener('click', e => {
+    const btn = e.target.closest('.btn--join');
+    if (!btn) return;
+    const card = api.list.find(c => c.id === btn.closest('.promo-card')?.id);
+    if (card) set(card, 'joined');
+  });
+})();
+
 // Full view: the promo cards form an endless deck (Figma "LaunchpadCards_FullSize" 7247:81470).
 // data-stack 0 = top card, 1–2 peek out below it, the rest wait hidden at the back. Swipe left to
 // advance (the top card flies out and goes to the back), swipe right for the exact reverse. The dots

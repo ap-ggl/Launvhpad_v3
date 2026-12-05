@@ -219,11 +219,28 @@
     </fieldset>
   </aside>
 
-  <!-- Right side: game texture behind the launchpad (options built by js/lobby.js) -->
+  <!-- Right side: game texture behind the launchpad (options built by js/lobby.js) + promo participation -->
   <aside class="proto-controls proto-controls--right" aria-label="Game">
     <fieldset class="proto-radios" id="game-radios">
       <legend class="proto-controls__label">Game</legend>
     </fieldset>
+
+    <!-- Each promotion's participation (rows built by js/lobby.js promoParticipation) + the minimum bet switch -->
+    <div class="proto-radios">
+      <p class="proto-controls__label">Promo Participation</p>
+      <button class="proto-toggle proto-disclosure" type="button" id="participation-btn" aria-expanded="false" aria-controls="participation">
+        Set participation <span class="proto-disclosure__chevron" aria-hidden="true"></span>
+      </button>
+      <div class="participation" id="participation" hidden>
+        <table class="participation__table">
+          <thead><tr><th scope="col">Promotion</th><th scope="col">Status</th></tr></thead>
+          <tbody id="participation-rows"></tbody>
+        </table>
+        <button class="proto-toggle" type="button" id="toggle-minbet" aria-pressed="true">
+          Minimum Bet Size met <span class="proto-toggle__switch" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
   </aside>
   </div>
   </div>

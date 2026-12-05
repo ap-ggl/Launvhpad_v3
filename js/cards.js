@@ -21,12 +21,16 @@
       ['21 - 100', '€ 5'], ['101 - 200', '€ 1']],
   };
 
+  // Participation (set per card; changed from the "Promo Participation" prototype panel, js/lobby.js):
+  //   'not-joined' | 'joined' | 'ended' | 'not-available' (joined, but not on this game)
+
   // Countdowns start from these values and tick down (js/lobby.js)
   const RUNNING = { d: '00', h: '01', m: '25', s: '36', label: 'Ends: 01.12.30 23:59' };
 
   const CARDS = [
     {
       id: 'promo-raffles', name: 'Super Raffles', title: 'Rewards Burst - Super Raffles', promo: 'rb', icon: 'raffles',
+    participation: 'joined',
       countdown: RUNNING,
       stats: [{ label: 'MY TICKETS', value: '3' }],
       attraction: { label: 'Top Prize', value: '€10,000.00' }, minBet: '€0.20', cta: 'Swap Tickets for Prizes',
@@ -39,6 +43,7 @@
     },
     {
       id: 'promo-tournament', name: 'Tournament', title: 'Rewards Burst - Tournament', promo: 'rb', icon: 'trophy',
+    participation: 'not-joined',
       countdown: RUNNING,
       stats: [{ label: 'MY SCORE', value: '1563' }, { label: 'MY POSITION', value: '15' }],
       attraction: { label: 'Prize Pool', value: '€1 000 000.00' }, minBet: '€0.20',
@@ -51,6 +56,7 @@
     },
     {
       id: 'promo-prizedrops', name: 'Prize Drops', title: 'Rewards Burst - Prize Drops', promo: 'rb', icon: 'box',
+    participation: 'not-available',
       countdown: RUNNING,
       stats: [{ label: 'TOP PRIZE', value: '€ 10,000' }, { label: 'PRIZES LEFT', value: '250' }],
       attraction: { label: 'Prize Pool', value: '€1 000 000.00' }, minBet: '€0.20',
@@ -64,7 +70,7 @@
     {
       // Concluded campaign (not in Figma): zeroed timer, greyed icon, only Swap Tickets + Rules
       id: 'promo-raffles-ended', name: 'Super Raffles (ended)', title: 'Zero Gravity Thrillzz - Super Raffles (Ended)',
-      promo: 'zgt', icon: 'raffles', ended: true,
+      promo: 'zgt', icon: 'raffles', participation: 'ended',
       countdown: { d: '00', h: '00', m: '00', s: '00', label: 'Ended: 01.12.25 23:59' },
       stats: [{ label: 'MY TICKETS', value: '3' }],
       attraction: { label: 'Top Prize', value: '€10,000.00' }, minBet: '€0.20', cta: 'Swap Tickets for Prizes',
@@ -98,14 +104,31 @@
   const statsBar = card => `
     <div class="stats-bar" data-node-id="7247:81484">
       <div class="stats-bar__time">${countdown(card.countdown)}</div>
-      <span class="stats-bar__icon static-ico${card.ended ? ' static-ico--ended' : ''}" data-icon="${card.icon}" aria-hidden="true"></span>
+      <span class="stats-bar__icon static-ico${card.participation === 'ended' ? ' static-ico--ended' : ''}" data-icon="${card.icon}" aria-hidden="true"></span>
       <div class="stats-bar__stats">${card.stats.map(s =>
         `<div class="stats-bar__stat"><span>${s.label}</span><strong>${s.value}</strong></div>`).join('<i class="stats-bar__divider" aria-hidden="true"></i>')}</div>
     </div>`;
 
-  // Figma "promoStatus" (5220:20112, variant Active). Static for every card for now.
-  const promoStatus = (text = 'Active &amp; Joined') => `
-    <div class="promo-status-row"><div class="promo-status" data-node-id="7308:55931">${text}</div></div>`;
+  // Which status a card shows, in order: Ended wins; not joined → Join button; joined → Not Available
+  // (not on this game), else Low Bet (minimum bet not met), else Active.
+  const resolveStatus = (card, minBetMet) =>
+    card.participation === 'ended' ? 'ended'
+      : card.participation === 'not-joined' ? 'join'
+        : card.participation === 'not-available' ? 'unsupported'
+          : !minBetMet ? 'lowbet'
+            : 'active';
+
+  // Figma "btn - join" (5220:20113) or "promoStatus" (7308:55917: Active, Ended, UnsupportedGame, LowBet)
+  const promoStatus = (card, minBetMet) => {
+    const blocked = (note) => `<div class="promo-status promo-status--blocked"><span>Not Active</span><small>${note}</small></div>`;
+    return {
+      join: '<button class="btn btn--join" type="button" data-node-id="5220:20113">Join</button>',
+      active: '<div class="promo-status" data-node-id="5220:20112">Active &amp; Joined</div>',
+      ended: '<div class="promo-status promo-status--ended" data-node-id="7308:55925">Ended</div>',
+      unsupported: blocked('Play a participating game to continue'),
+      lowbet: blocked(`Increase bet to ${card.minBet}`),
+    }[resolveStatus(card, minBetMet)];
+  };
 
   // Figma "PromoBanner" 7247:81515: just the promo logo now (the artwork is the card background)
   const promoLogo = promo => `
@@ -185,7 +208,7 @@
       <div class="promo-card__body" data-flow-below="560">
         <div class="promo-main" data-node-id="7247:81482">
           ${statsBar(card)}
-          ${promoStatus()}
+          <div class="promo-status-row">${promoStatus(card, true)}</div>
           ${promoLogo(promo)}
           ${promoInfo(card)}
         </div>
@@ -200,4 +223,7 @@
 
   const list = document.getElementById('promo-list');
   if (list) list.innerHTML = CARDS.map(promoCard).join('');
+
+  // For the participation controls (js/lobby.js): the cards' data and the status component
+  window.promoCards = { list: CARDS, promoStatus };
 })();

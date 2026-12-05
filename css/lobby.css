@@ -26,7 +26,7 @@ img { display: block; }
 .countdown__digits span,
 .countdown__ends,
 .stats-bar__stat > *,
-.promo-status,
+.promo-status:not(.promo-status--blocked),
 .promo-info__min-bet,
 .info-handle span {
   line-height: 0.711;
@@ -140,6 +140,55 @@ img { display: block; }
   background: radial-gradient(circle, var(--section-open) 0 3.5px, transparent 4px);
 }
 .proto-radio:has(input:focus-visible) { outline: 2px solid var(--accent-1-bright); outline-offset: 2px; }
+
+/* Disclosure button (opens a panel below it) */
+.proto-disclosure__chevron {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+}
+.proto-disclosure[aria-expanded="true"] .proto-disclosure__chevron { transform: translateY(3px) rotate(-135deg); }
+
+/* Promo participation panel: wider than the column so names and dropdowns sit side by side */
+.participation {
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.participation[hidden] { display: none; }
+.participation__table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 4px;
+  font-size: 13px;
+}
+.participation__table th,
+.participation__table td { padding: 6px 8px; text-align: left; }
+.participation__table td { width: 136px; }
+.participation__table thead th {
+  padding-bottom: 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gray-mid);
+}
+.participation__table tbody th { font-weight: 500; border-radius: 8px 0 0 8px; background: rgba(255, 255, 255, 0.06); }
+.participation__table tbody td { border-radius: 0 8px 8px 0; background: rgba(255, 255, 255, 0.06); }
+.participation__select {
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 6px;
+  background: #23272f;
+  color: var(--white);
+  font: inherit;
+  cursor: pointer;
+}
 
 /* ---------- Phone screen (fixed 402×874) ----------
    Vertical stack: TitanBar 26 → JackpotMadness 68 (or 0 when off) → GameArea fills the rest. */
@@ -1572,8 +1621,10 @@ img { display: block; }
   color: var(--transp-white-50);
 }
 
-/* ---------- Status (Figma "promoStatus" 5220:20112, Active) ----------
-   Static "Active & Joined" on every card for now. 24px above and below. */
+/* ---------- Status (Figma "promoStatus" 7308:55917) or "btn - join" (5220:20113) ----------
+   Which one shows is decided in js/cards.js (resolveStatus). 24px above and below. Each variant
+   tints the outline and inner glow: Active green, Ended grey, Not Active (UnsupportedGame / LowBet)
+   red with a second line. */
 .promo-status-row {
   flex: none;
   width: 100%;
@@ -1582,18 +1633,47 @@ img { display: block; }
   padding: 24px 0;
 }
 .promo-status {
+  --status: #039c2c;
   min-width: 160px;
   padding: 12px 24px;
-  border: 1px solid #039c2c;
+  border: 1px solid var(--status);
   border-radius: 100px;
   background: rgba(0, 0, 0, 0.12);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
-  box-shadow: inset 0 0 16px #039c2c;
+  box-shadow: inset 0 0 16px var(--status);
   font-size: 16px;
   font-weight: 500;
   text-align: center;
   white-space: nowrap;
+}
+.promo-status--ended { --status: var(--gray-mid); }
+.promo-status--blocked {
+  --status: #ba0707;
+  width: 248px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 24px;
+}
+.promo-status--blocked > * { display: block; line-height: 0.711; }
+.promo-status--blocked small { font-size: 12px; }
+
+/* "btn - join": green call to action; pressed = darker, flatter shadow */
+.btn--join {
+  height: 36px;
+  background: #039c2c;
+  border-top: 2px solid var(--transp-white-0);
+  box-shadow: 0 4px 4px rgba(0, 0, 0, 0.25);
+  color: var(--white);
+}
+.btn--join:hover { filter: brightness(1.1); }
+.btn--join:active {
+  background: #017420;
+  border-top-width: 1px;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+  filter: none;
 }
 
 /* ---------- Info (Figma "info" 7247:81518): main attraction, min bet, call to action ---------- */
@@ -1832,6 +1912,7 @@ img { display: block; }
     margin: 0;
   }
   .proto-menu .proto-controls + .proto-controls { margin-top: 24px; }
+  .proto-menu .participation { width: auto; }
 
   .fs-prompt {
     position: fixed;
