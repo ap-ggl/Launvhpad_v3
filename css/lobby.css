@@ -1703,9 +1703,12 @@ img { display: block; }
 }
 
 /* ---------- Accordion handles (Figma "PromoInfoHandle" 7247:81527) ----------
-   Grey glass: grey 12% over a 15px blur, 1px white 10% top edge, label + chevrons at white 75%.
-   Corners 16px on top, 4px below. The handle above the open section (.is-open, js/lobby.js) is the
-   "BottomOpen" variant (Figma 5214:32743): gold glass, corners 4px on top and 16px below, gold glow. */
+   Three variants, set by js/lobby.js from which panel is open:
+   Closed (5214:32731): grey glass, grey 12% over a 15px blur, 4px corners, label + chevrons at white 75%.
+   TopOpen (.is-top-open, 5214:32733): the handle directly below the open panel; corners 16px on top,
+   4px below, 1px white 10% top edge.
+   BottomOpen (.is-open, 5214:32743): the handle directly above the open section; gold glass, corners
+   4px on top and 16px below, gold glow. */
 .info-handle {
   position: relative;
   z-index: 1;
@@ -1716,14 +1719,18 @@ img { display: block; }
   align-items: center;
   justify-content: space-between;
   overflow: hidden;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px 16px 4px 4px;
+  border-top: 1px solid transparent;
+  border-radius: 4px;
   background: rgba(128, 128, 128, 0.12);
   -webkit-backdrop-filter: blur(15px);
   backdrop-filter: blur(15px);
   font-size: 14px;
   font-weight: 700;
   color: var(--transp-white-75);
+}
+.info-handle.is-top-open {
+  border-top-color: rgba(255, 255, 255, 0.1);
+  border-radius: 16px 16px 4px 4px;
 }
 .info-handle.is-open {
   border-top-color: transparent;
@@ -1737,6 +1744,7 @@ img { display: block; }
   transition:
     background-color var(--acc-dur) ease,
     box-shadow var(--acc-dur) ease,
+    border-color var(--acc-dur) ease,
     border-radius var(--acc-dur) var(--acc-ease),
     filter 0.12s ease;
 }

@@ -48,8 +48,9 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
       panel.inert = !isOpen;
     });
     handles.forEach((handle, i) => {
-      const isOpen = i + 1 === index;     // handle directly above the open panel
+      const isOpen = i + 1 === index;     // handle directly above the open panel: BottomOpen
       handle.classList.toggle('is-open', isOpen);
+      handle.classList.toggle('is-top-open', i === index);   // directly below it: TopOpen; the rest Closed
       handle.setAttribute('aria-expanded', String(isOpen));
       handle.querySelectorAll('img').forEach(img => { img.src = isOpen ? CHEVRON_DOWN : CHEVRON_UP; });
     });
