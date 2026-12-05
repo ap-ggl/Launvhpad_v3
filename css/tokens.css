@@ -20,6 +20,8 @@
   --transp-white-25: rgba(255, 255, 255, 0.25);
   --transp-white-50: rgba(255, 255, 255, 0.5);
   --transp-white-75: rgba(255, 255, 255, 0.75);
+  --status-ok: #039c2c;          /* promoStatus Active, btn - join, "Join more promotions" summary card */
+  --status-ok-bright: #04d53c;   /* "Join more promotions" box stroke */
   --status-blocked: #ba0707;   /* promoStatus LowBet / UnsupportedGame, LowBet summary card stroke */
   --transp-black-25: rgba(0, 0, 0, 0.25);
   --transp-black-50: rgba(0, 0, 0, 0.5);

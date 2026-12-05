@@ -886,6 +886,23 @@ img { display: block; }
 .fl-open__info .fl-open__lowbet { display: none; line-height: 1; white-space: normal; }
 .fl-slide.is-lowbet .fl-open__info > * { display: none; }
 .fl-slide.is-lowbet .fl-open__info > .fl-open__lowbet { display: block; }
+/* Promos not joined yet don't get summaries; one "Join more promotions" card comes after the rest
+   (Figma 7319:75781): a normal summary card holding a green box. Like any card's content the box only
+   shows once the card is on top, so nothing green sits under the translucent card in front. */
+.fl-open__join {
+  width: 97px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--status-ok);
+  box-shadow: inset 0 0 0 1px var(--status-ok-bright);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: normal;
+  text-align: center;
+  color: var(--white);
+}
 
 /* Floating has no LaunchpadReservedSpace: the game fills the whole game area (Figma Game y 0) */
 .screen[data-lp-type="floating"] .game-area__game { inset: 0; height: 100%; }
@@ -1657,7 +1674,7 @@ img { display: block; }
   padding: 24px 0;
 }
 .promo-status {
-  --status: #039c2c;
+  --status: var(--status-ok);
   min-width: 160px;
   padding: 12px 24px;
   border: 1px solid var(--status);
@@ -1687,7 +1704,7 @@ img { display: block; }
 /* "btn - join": green call to action; pressed = darker, flatter shadow */
 .btn--join {
   height: 36px;
-  background: #039c2c;
+  background: var(--status-ok);
   border-top: 2px solid var(--transp-white-0);
   box-shadow: 0 4px 4px rgba(0, 0, 0, 0.25);
   color: var(--white);
@@ -1846,6 +1863,7 @@ img { display: block; }
   transition: width 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 .deck-dots i.is-active { width: 60.689px; }
+.deck-dots i.is-not-joined { background: var(--status-ok); }   /* promo not joined yet */
 
 :focus-visible { outline: 2px solid var(--accent-1-bright); outline-offset: 2px; }
 

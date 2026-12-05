@@ -236,13 +236,29 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   };
   typeRadios.forEach(r => r.addEventListener('change', () => setType(r.value)));
   // Floating: chevron toggles Small ↔ Hidden (no timers between states). Small shows one summary card
-  // per promo card, stacked with the next one peeking out; every 7s while shown the top card slides out
-  // left and the next takes its place, looping. Tapping opens Full on the top card's promo card
-  // (lp:show-card → cardDeck). Each summary's number is copied from its card's stats cell.
+  // per promo the player has joined (incl. ended / not on this game), then — if any promos aren't joined
+  // yet — one "Join more promotions" card instead of theirs. They're stacked with the next one peeking
+  // out; every 7s while shown the top card slides out left and the next takes its place, looping.
+  // Tapping opens Full on the top card's promo card, or for the join card on the first promo not
+  // joined (lp:show-card → cardDeck). Each summary's number is copied from its card's stats cell.
   const slides = [...(flOpen?.querySelectorAll('.fl-slide') || [])];
+  const joinSlide = slides.find(s => s.classList.contains('fl-slide--join'));
   const statCell = s => [...(document.getElementById(s.dataset.card)?.querySelectorAll('.stats-bar__stat') || [])]
     .find(c => c.querySelector('span')?.textContent.trim() === s.dataset.stat)?.querySelector('strong');
-  slides.forEach(s => { s.querySelector('strong').textContent = statCell(s)?.textContent.trim() ?? ''; });
+  slides.forEach(s => { const n = s.querySelector('strong'); if (n) n.textContent = statCell(s)?.textContent.trim() ?? ''; });
+  const promos = () => window.promoCards?.list || [];
+  const notJoined = () => promos().filter(c => c.participation === 'not-joined');
+  const rotation = () => {
+    const r = slides.filter(s => s !== joinSlide && promos().find(c => c.id === s.dataset.card)?.participation !== 'not-joined');
+    if (joinSlide && notJoined().length) r.push(joinSlide);
+    return r;
+  };
+  // The card after s in the rotation (s itself may have just left it: then the next one that's still in)
+  const nextAfter = s => {
+    const r = rotation();
+    if (r.includes(s)) return r[(r.indexOf(s) + 1) % r.length];
+    return slides.slice(slides.indexOf(s) + 1).find(x => r.includes(x)) ?? r[0];
+  };
   const SLIDE_MS = 7000, LOGO_MS = 3000, MOVE_MS = 500;   // 3s logo, 1s fade (css), 3s icon; 0.5s slide (css)
   let slideIndex = 0, slideTimer = null, logoTimer = null, winning = false;
   const without = (el, cls, fn) => { el.classList.add(cls); fn(); void el.offsetWidth; el.classList.remove(cls); };
@@ -250,21 +266,13 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   const logoNow = s => without(s, 'no-fade', () => s.classList.add('is-logo'));
   const updateLabel = () => {
     const s = slides[slideIndex];
+    if (s === joinSlide) { flOpen.setAttribute('aria-label', 'Join more promotions'); return; }
     const info = s.classList.contains('is-lowbet') ? `increase bet to ${s.dataset.minBet}`
       : `${s.querySelector('strong').textContent} ${s.querySelector('.fl-open__info span').textContent}`;
     flOpen.setAttribute('aria-label', `Open ${s.dataset.name}: ${info.toLowerCase()}`);
   };
-  // Minimum bet not met on a joined promo (promo participation panel): red card, "Increase bet to …"
-  document.addEventListener('lp:status', ({ detail: { card, status } }) => {
-    const s = slides.find(sl => sl.dataset.card === card.id);
-    if (!s) return;
-    s.dataset.minBet = card.minBet;
-    s.querySelector('.fl-open__lowbet').innerHTML = `INCREASE BET TO<br>${card.minBet}`;
-    s.classList.toggle('is-lowbet', status === 'lowbet');
-    if (s === slides[slideIndex]) updateLabel();
-  });
   const showSlide = i => {
-    const prev = slides[slideIndex], next = slides[(i + 1) % slides.length];
+    const prev = slides[slideIndex], top = slides[i], next = nextAfter(top);
     if (i !== slideIndex) {
       prev.dataset.pos = 'out';   // slides off to the left, then waits at the back
       setTimeout(() => {
@@ -275,10 +283,9 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     }
     slides.forEach(s => { if (s !== prev || i === slideIndex) delete s.dataset.pos; });
     slideIndex = i;
-    const top = slides[i];
     if (!top.classList.contains('is-logo')) logoNow(top);
     top.dataset.pos = '0';
-    if (next !== top) { next.dataset.pos = '1'; logoNow(next); }
+    if (next && next !== top) { next.dataset.pos = '1'; logoNow(next); }
     // Campaign logo first, then it fades into the promo icon
     clearTimeout(logoTimer);
     logoTimer = setTimeout(() => top.classList.remove('is-logo'), LOGO_MS);
@@ -286,10 +293,29 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   };
   const runSlides = () => {
     clearInterval(slideTimer); slideTimer = null;
-    if (screen.dataset.lpState === 'small' && slides.length > 1 && !winning) {
-      slideTimer = setInterval(() => showSlide((slideIndex + 1) % slides.length), SLIDE_MS);
+    if (screen.dataset.lpState === 'small' && rotation().length > 1 && !winning) {
+      slideTimer = setInterval(() => showSlide(slides.indexOf(nextAfter(slides[slideIndex]))), SLIDE_MS);
     }
   };
+  // Participation / min bet changed (promo participation panel, Join on a card): LowBet summaries go red
+  // ("Increase bet to …"); the rotation follows who's joined — if the shown card left it, the next slides in
+  document.addEventListener('lp:status', ({ detail: { card, status } }) => {
+    const s = slides.find(sl => sl.dataset.card === card.id);
+    if (s) {
+      s.dataset.minBet = card.minBet;
+      s.querySelector('.fl-open__lowbet').innerHTML = `INCREASE BET TO<br>${card.minBet}`;
+      s.classList.toggle('is-lowbet', status === 'lowbet');
+    }
+    const top = slides[slideIndex];
+    if (!rotation().includes(top)) showSlide(slides.indexOf(nextAfter(top)));
+    else {
+      slides.forEach(x => { if (x.dataset.pos === '1') delete x.dataset.pos; });
+      const next = nextAfter(top);
+      if (next && next !== top) { next.dataset.pos = '1'; logoNow(next); }
+      updateLabel();
+    }
+    if (!winning) runSlides();
+  });
 
   // Trigger "Grant Ticket" (prototype control):
   //   Floating: Small shows the Super Raffles summary (Hidden opens to Small for the sequence)
@@ -390,7 +416,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   }
   grantBtn?.addEventListener('click', grantTicket);
   if (slides.length) {
-    showSlide(0);
+    showSlide(slides.indexOf(rotation()[0]));
     new MutationObserver(() => {
       if (screen.dataset.lpState === 'small' && !winning) showSlide(slideIndex);   // reopened: logo first again
       runSlides();
@@ -398,7 +424,8 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   }
   flToggle?.addEventListener('click', () => setState(screen.dataset.lpState === 'small' ? 'hidden' : 'small'));
   flOpen?.addEventListener('click', () => {
-    const card = slides[slideIndex]?.dataset.card;
+    const s = slides[slideIndex];
+    const card = s === joinSlide ? notJoined()[0]?.id : s?.dataset.card;
     if (card) document.dispatchEvent(new CustomEvent('lp:show-card', { detail: card }));
     setState('3');
   });
@@ -711,6 +738,11 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   const cards = [...list.children];
   const dots = document.querySelector('.deck-dots');
   cards.forEach(() => dots?.append(document.createElement('i')));
+  // A card's dot is green while its promo isn't joined (participation panel / Join button → lp:status)
+  const markDots = () => dots?.querySelectorAll('i').forEach((d, k) => d.classList.toggle('is-not-joined',
+    window.promoCards?.list.find(c => c.id === cards[k].id)?.participation === 'not-joined'));
+  markDots();
+  document.addEventListener('lp:status', markDots);
   // Deck position of each card relative to the top one: 0 = top, 1–2 peek out behind it, the rest wait
   // hidden at the back. Swiping always advances, so the old top card becomes the last one.
   const layoutDeck = () => {
