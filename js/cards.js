@@ -225,5 +225,5 @@
   if (list) list.innerHTML = CARDS.map(promoCard).join('');
 
   // For the participation controls (js/lobby.js): the cards' data and the status component
-  window.promoCards = { list: CARDS, promoStatus };
+  window.promoCards = { list: CARDS, promoStatus, resolveStatus };
 })();

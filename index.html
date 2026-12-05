@@ -61,6 +61,7 @@
         <div class="overlay__bg overlay__bg--s1" aria-hidden="true"></div>
         <div class="overlay__bg overlay__bg--s2" aria-hidden="true"></div>
         <div class="overlay__bg overlay__bg--s0" aria-hidden="true"></div>
+        <div class="overlay__bg overlay__bg--fl" aria-hidden="true"></div>
 
         <!-- Dropdown Hidden (State 0, Figma Launchpad_Hidden 5908:195965): 38×28 tab, tap → State 1 -->
         <button class="overlay__s0" type="button" aria-label="Show launchpad" data-node-id="5908:195965">
@@ -112,43 +113,49 @@
           <img src="assets/icons/close-20.svg" width="20" height="20" alt="">
         </button>
 
-        <!-- Floating type, Small + Hidden (Figma "launchpad Floating" 7188:52128 / 7181:19564).
+        <!-- Floating type, Small + Hidden (Figma "LauchpadCards_Compact_Side" 7307:53119; Hidden 7181:19564).
              Chevron toggles Small ↔ Hidden; the rest of Small opens Full (State 3). -->
-        <div class="overlay__fl" data-promo="rb" data-node-id="7188:52129">
-          <!-- Promo background, faded in from the left (Figma "Mask group" 7188:5139); one per promo -->
-          <span class="fl-bg" aria-hidden="true">
-            <img data-promo="rb" src="assets/promo-banner-bg-2.jpg" alt="">
-            <img data-promo="zgt" src="assets/promo-banner-bg-1.jpg" alt="">
-          </span>
+        <div class="overlay__fl" data-node-id="7307:53119">
           <!-- Win glow, faded in by the "Grant Ticket" trigger (Figma winBG 7188:52199) -->
           <span class="fl-win" aria-hidden="true" data-node-id="7188:52199"></span>
-          <button class="fl-toggle" type="button" aria-label="Hide launchpad" aria-expanded="true" data-node-id="7181:19530">
+          <button class="fl-toggle" type="button" aria-label="Hide launchpad" aria-expanded="true" data-node-id="7307:53120">
             <img class="fl-toggle__chevron" src="assets/floating/chevron.svg" width="20" height="20" alt="">
             <img class="fl-toggle__divider" src="assets/floating/divider.svg" width="5" height="51" alt="">
           </button>
-          <!-- One summary per promo card, cycling every 4s (js/lobby.js floatSummaries). The number is
-               copied from the card's stats cell named in data-stat; tapping opens Full on data-card. -->
-          <button class="fl-open" type="button" aria-label="Open Super Raffles" data-node-id="7188:52137">
-            <span class="fl-open__logo" aria-hidden="true">
-              <img class="fl-open__logo-rb" data-promo="rb" src="assets/floating/logo-rewards-burst.svg" alt="">
-              <img class="fl-open__logo-zgt" data-promo="zgt" src="assets/floating/logo_ZGT.svg" alt="">
-            </span>
+          <!-- One summary card per promo card ("promo_Info" 7307:53123), stacked: the next one's edge
+               peeks out on the right. Every 7s the top card slides out left and the next takes its place
+               (js/lobby.js, data-pos). The number is copied from the card's stats cell named in data-stat;
+               tapping opens Full on data-card. Campaign logo and promo icon share one box: logo for the
+               first 3s, then the icon fades in over 1s (.is-logo on the slide). -->
+          <button class="fl-open" type="button" aria-label="Open Super Raffles" data-node-id="7308:54516">
             <span class="fl-open__slides" aria-hidden="true">
-              <span class="fl-slide is-shown" data-card="promo-raffles" data-stat="MY TICKETS" data-promo="rb" data-name="Super Raffles">
-                <span class="fl-open__icon mono-ico" data-icon="raffles"></span>
-                <span class="fl-open__info"><strong></strong><span>TICKETS</span></span>
+              <span class="fl-slide" data-card="promo-raffles" data-stat="MY TICKETS" data-promo="rb" data-name="Super Raffles">
+                <span class="fl-open__mark">
+                  <span class="fl-open__logo"><img class="fl-open__logo-rb" src="assets/floating/logo-rewards-burst.svg" alt=""></span>
+                  <span class="fl-open__icon mono-ico" data-icon="raffles"></span>
+                </span>
+                <span class="fl-open__info"><strong></strong><span>TICKETS</span><span class="fl-open__lowbet"></span></span>
               </span>
               <span class="fl-slide" data-card="promo-tournament" data-stat="MY POSITION" data-promo="rb" data-name="Tournament">
-                <span class="fl-open__icon mono-ico" data-icon="trophy"></span>
-                <span class="fl-open__info"><strong></strong><span>POSITION</span></span>
+                <span class="fl-open__mark">
+                  <span class="fl-open__logo"><img class="fl-open__logo-rb" src="assets/floating/logo-rewards-burst.svg" alt=""></span>
+                  <span class="fl-open__icon mono-ico" data-icon="trophy"></span>
+                </span>
+                <span class="fl-open__info"><strong></strong><span>POSITION</span><span class="fl-open__lowbet"></span></span>
               </span>
               <span class="fl-slide" data-card="promo-prizedrops" data-stat="PRIZES LEFT" data-promo="rb" data-name="Prize Drops">
-                <span class="fl-open__icon mono-ico" data-icon="box"></span>
-                <span class="fl-open__info"><strong></strong><span>PRIZES</span></span>
+                <span class="fl-open__mark">
+                  <span class="fl-open__logo"><img class="fl-open__logo-rb" src="assets/floating/logo-rewards-burst.svg" alt=""></span>
+                  <span class="fl-open__icon mono-ico" data-icon="box"></span>
+                </span>
+                <span class="fl-open__info"><strong></strong><span>PRIZES</span><span class="fl-open__lowbet"></span></span>
               </span>
               <span class="fl-slide" data-card="promo-raffles-ended" data-stat="MY TICKETS" data-promo="zgt" data-name="Zero Gravity Thrillzz Super Raffles (ended)">
-                <span class="fl-open__icon mono-ico mono-ico--ended" data-icon="raffles"></span>
-                <span class="fl-open__info"><strong></strong><span>TICKETS</span></span>
+                <span class="fl-open__mark">
+                  <span class="fl-open__logo"><img class="fl-open__logo-zgt" src="assets/floating/logo_ZGT.svg" alt=""></span>
+                  <span class="fl-open__icon mono-ico mono-ico--ended" data-icon="raffles"></span>
+                </span>
+                <span class="fl-open__info"><strong></strong><span>TICKETS</span><span class="fl-open__lowbet"></span></span>
               </span>
             </span>
           </button>

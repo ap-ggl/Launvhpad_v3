@@ -235,25 +235,59 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     setState(STATES[t].includes(st) ? st : HOME[t]);
   };
   typeRadios.forEach(r => r.addEventListener('change', () => setType(r.value)));
-  // Floating: chevron toggles Small ↔ Hidden (no timers between states). Small cycles through one
-  // summary per promo card every 4s while shown, looping; tapping it opens Full on that summary's card
+  // Floating: chevron toggles Small ↔ Hidden (no timers between states). Small shows one summary card
+  // per promo card, stacked with the next one peeking out; every 7s while shown the top card slides out
+  // left and the next takes its place, looping. Tapping opens Full on the top card's promo card
   // (lp:show-card → cardDeck). Each summary's number is copied from its card's stats cell.
   const slides = [...(flOpen?.querySelectorAll('.fl-slide') || [])];
   const statCell = s => [...(document.getElementById(s.dataset.card)?.querySelectorAll('.stats-bar__stat') || [])]
     .find(c => c.querySelector('span')?.textContent.trim() === s.dataset.stat)?.querySelector('strong');
   slides.forEach(s => { s.querySelector('strong').textContent = statCell(s)?.textContent.trim() ?? ''; });
-  let slideIndex = 0, slideTimer = null, winning = false;
+  const SLIDE_MS = 7000, LOGO_MS = 3000, MOVE_MS = 500;   // 3s logo, 1s fade (css), 3s icon; 0.5s slide (css)
+  let slideIndex = 0, slideTimer = null, logoTimer = null, winning = false;
+  const without = (el, cls, fn) => { el.classList.add(cls); fn(); void el.offsetWidth; el.classList.remove(cls); };
+  // Logo back on without the fade (for cards out of sight, so each arrives showing its logo)
+  const logoNow = s => without(s, 'no-fade', () => s.classList.add('is-logo'));
+  const updateLabel = () => {
+    const s = slides[slideIndex];
+    const info = s.classList.contains('is-lowbet') ? `increase bet to ${s.dataset.minBet}`
+      : `${s.querySelector('strong').textContent} ${s.querySelector('.fl-open__info span').textContent}`;
+    flOpen.setAttribute('aria-label', `Open ${s.dataset.name}: ${info.toLowerCase()}`);
+  };
+  // Minimum bet not met on a joined promo (promo participation panel): red card, "Increase bet to …"
+  document.addEventListener('lp:status', ({ detail: { card, status } }) => {
+    const s = slides.find(sl => sl.dataset.card === card.id);
+    if (!s) return;
+    s.dataset.minBet = card.minBet;
+    s.querySelector('.fl-open__lowbet').innerHTML = `INCREASE BET TO<br>${card.minBet}`;
+    s.classList.toggle('is-lowbet', status === 'lowbet');
+    if (s === slides[slideIndex]) updateLabel();
+  });
   const showSlide = i => {
-    slides.forEach((s, k) => s.classList.toggle('is-shown', k === i));   // cross-fade (css .fl-slide)
+    const prev = slides[slideIndex], next = slides[(i + 1) % slides.length];
+    if (i !== slideIndex) {
+      prev.dataset.pos = 'out';   // slides off to the left, then waits at the back
+      setTimeout(() => {
+        if (prev.dataset.pos !== 'out') return;
+        without(prev, 'no-anim', () => { delete prev.dataset.pos; });
+        logoNow(prev);
+      }, MOVE_MS);
+    }
+    slides.forEach(s => { if (s !== prev || i === slideIndex) delete s.dataset.pos; });
     slideIndex = i;
-    const s = slides[i];
-    floatLayer.dataset.promo = s.dataset.promo;
-    flOpen.setAttribute('aria-label', `Open ${s.dataset.name}: ${s.querySelector('strong').textContent} ${s.querySelector('.fl-open__info span').textContent.toLowerCase()}`);
+    const top = slides[i];
+    if (!top.classList.contains('is-logo')) logoNow(top);
+    top.dataset.pos = '0';
+    if (next !== top) { next.dataset.pos = '1'; logoNow(next); }
+    // Campaign logo first, then it fades into the promo icon
+    clearTimeout(logoTimer);
+    logoTimer = setTimeout(() => top.classList.remove('is-logo'), LOGO_MS);
+    updateLabel();
   };
   const runSlides = () => {
     clearInterval(slideTimer); slideTimer = null;
     if (screen.dataset.lpState === 'small' && slides.length > 1 && !winning) {
-      slideTimer = setInterval(() => showSlide((slideIndex + 1) % slides.length), 4000);
+      slideTimer = setInterval(() => showSlide((slideIndex + 1) % slides.length), SLIDE_MS);
     }
   };
 
@@ -303,7 +337,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     const cell = statCell(raffles);
     if (cell) cell.textContent = next;
     syncS2();
-    if (slides[slideIndex] === raffles) showSlide(slideIndex);   // refresh the label
+    if (slides[slideIndex] === raffles) updateLabel();
     syncMsgs();
   };
   const grantBtn = document.getElementById('trigger-ticket');
@@ -320,7 +354,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
       const needsRoll = slideIndex !== target;
       if (needsRoll) showSlide(target);
       if (st === 'hidden') { restore = 'hidden'; setState('small'); }
-      await wait(restore ? BOUNCE_MS + 250 : needsRoll ? 350 : 0);   // Small open, summary in place
+      await wait(restore ? BOUNCE_MS + 250 : needsRoll ? MOVE_MS + 50 : 0);   // Small open, summary in place
       shownState = 'small'; layer = floatLayer; fx = flFx; num = raffles.querySelector('strong'); spawn = fromLeft; N = 18;
     } else {
       // From Hidden the reserved space stays removed (no game resize for a short pop-in)
@@ -357,7 +391,10 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   grantBtn?.addEventListener('click', grantTicket);
   if (slides.length) {
     showSlide(0);
-    new MutationObserver(runSlides).observe(screen, { attributes: true, attributeFilter: ['data-lp-state'] });
+    new MutationObserver(() => {
+      if (screen.dataset.lpState === 'small' && !winning) showSlide(slideIndex);   // reopened: logo first again
+      runSlides();
+    }).observe(screen, { attributes: true, attributeFilter: ['data-lp-state'] });
   }
   flToggle?.addEventListener('click', () => setState(screen.dataset.lpState === 'small' ? 'hidden' : 'small'));
   flOpen?.addEventListener('click', () => {
@@ -623,6 +660,8 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     if (!el) return;
     el.querySelector('.promo-status-row').innerHTML = api.promoStatus(card, minBetMet);
     el.querySelector('.stats-bar__icon')?.classList.toggle('stats-bar__icon--ended', card.participation === 'ended');
+    // Let the launchpad summaries follow (Floating Small: LowBet card)
+    document.dispatchEvent(new CustomEvent('lp:status', { detail: { card, status: api.resolveStatus(card, minBetMet) } }));
   };
   const set = (card, value) => {
     card.participation = value;
