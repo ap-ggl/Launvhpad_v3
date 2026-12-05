@@ -1,0 +1,203 @@
+// Promo cards (Figma "LaunchpadCards_FullSize" 7247:81424): mock data + one render function per
+// Figma component. Runs before js/lobby.js, which wires up what this builds (accordion, countdowns,
+// swap list, game tiles, winners rows, deck). Each function returns an HTML string from its data.
+
+(function promoCards() {
+  // ---------- Mock data ----------
+
+  const PROMOS = {
+    rb: { name: 'Rewards Burst!', bg: 'assets/promo-banner-bg-2.jpg', logo: 'assets/promo-logo-rewards-burst.png' },
+    zgt: { name: 'Zero Gravity Thrillzz', bg: 'assets/promo-banner-bg-1.jpg', logo: 'assets/promo-logo-zero-gravity-thrillzz.png' },
+  };
+
+  const RAFFLE_PRIZES = {
+    labels: ['Prize', 'Prizes Available'],
+    rows: [['€ 10,000', '1 / 1'], ['1000X', '10 / 25'], ['500X', '0 / 50', 'unavailable'], ['100X', '56 / 250'],
+      ['20X', '349 / 500'], ['10X', '3,057 / 10,000'], ['5X', '10,998 / 50,000']],
+  };
+  const TOURNAMENT_PRIZES = {
+    labels: ['Rank', 'Prizes'],
+    rows: [['1', '€ 10,000'], ['2', '€ 5,000'], ['3', '€ 1,000'], ['4', '€ 500'], ['5 - 20', '€ 50'],
+      ['21 - 100', '€ 5'], ['101 - 200', '€ 1']],
+  };
+
+  // Countdowns start from these values and tick down (js/lobby.js)
+  const RUNNING = { d: '00', h: '01', m: '25', s: '36', label: 'Ends: 01.12.30 23:59' };
+
+  const CARDS = [
+    {
+      id: 'promo-raffles', name: 'Super Raffles', title: 'Rewards Burst - Super Raffles', promo: 'rb', icon: 'raffles',
+      countdown: RUNNING,
+      stats: [{ label: 'MY TICKETS', value: '3' }],
+      attraction: { label: 'Top Prize', value: '€10,000.00' }, minBet: '€0.20', cta: 'Swap Tickets for Prizes',
+      sections: [
+        { key: 'swap', label: 'Swap Tickets', body: () => swapSection(3) },
+        { key: 'prizes', label: 'Prizes', body: () => prizesSection(RAFFLE_PRIZES) },
+        { key: 'games', label: 'Games', body: () => gamesSection() },
+        { key: 'rules', label: 'Rules', body: () => rulesSection() },
+      ],
+    },
+    {
+      id: 'promo-tournament', name: 'Tournament', title: 'Rewards Burst - Tournament', promo: 'rb', icon: 'trophy',
+      countdown: RUNNING,
+      stats: [{ label: 'MY SCORE', value: '1563' }, { label: 'MY POSITION', value: '15' }],
+      attraction: { label: 'Prize Pool', value: '€1 000 000.00' }, minBet: '€0.20',
+      sections: [
+        { key: 'prizes', label: 'Prizes', body: () => prizesSection(TOURNAMENT_PRIZES) },
+        { key: 'games', label: 'Games', body: () => gamesSection() },
+        { key: 'leaderboard', label: 'Leaderboard', body: () => winnersSection({ ranked: true, me: ['475', 'My Name', '1000'] }) },
+        { key: 'rules', label: 'Rules', body: () => rulesSection() },
+      ],
+    },
+    {
+      id: 'promo-prizedrops', name: 'Prize Drops', title: 'Rewards Burst - Prize Drops', promo: 'rb', icon: 'box',
+      countdown: RUNNING,
+      stats: [{ label: 'TOP PRIZE', value: '€ 10,000' }, { label: 'PRIZES LEFT', value: '250' }],
+      attraction: { label: 'Prize Pool', value: '€1 000 000.00' }, minBet: '€0.20',
+      sections: [
+        { key: 'prizes', label: 'Prizes', body: () => prizesSection(RAFFLE_PRIZES) },
+        { key: 'games', label: 'Games', body: () => gamesSection() },
+        { key: 'winners', label: 'Winners', body: () => winnersSection({ ranked: false, me: ['My Name', '1000'] }) },
+        { key: 'rules', label: 'Rules', body: () => rulesSection() },
+      ],
+    },
+    {
+      // Concluded campaign (not in Figma): zeroed timer, greyed icon, only Swap Tickets + Rules
+      id: 'promo-raffles-ended', name: 'Super Raffles (ended)', title: 'Zero Gravity Thrillzz - Super Raffles (Ended)',
+      promo: 'zgt', icon: 'raffles', ended: true,
+      countdown: { d: '00', h: '00', m: '00', s: '00', label: 'Ended: 01.12.25 23:59' },
+      stats: [{ label: 'MY TICKETS', value: '3' }],
+      attraction: { label: 'Top Prize', value: '€10,000.00' }, minBet: '€0.20', cta: 'Swap Tickets for Prizes',
+      sections: [
+        { key: 'swap', label: 'Swap Tickets', body: () => swapSection(3) },
+        { key: 'rules', label: 'Rules', body: () => rulesSection() },
+      ],
+    },
+  ];
+
+  // ---------- Components ----------
+
+  // Figma "Title and Close" 7247:81479: black bar, title on 1 or 2 lines (centred), ✕ on the left
+  const cardTitle = title => `
+    <header class="card-title" data-node-id="7247:81479">
+      <button class="card-title__close" type="button" aria-label="Close"><img src="assets/icons/close-16.svg" width="16" height="16" alt=""></button>
+      <h2 class="card-title__text">${title}</h2>
+    </header>`;
+
+  // Figma "Coountdown": d:h:m:s with dot separators, end date below
+  const countdown = c => {
+    const sep = '<i class="countdown__sep" aria-hidden="true"><img src="assets/countdown-dot.svg" width="5" height="5" alt=""><img src="assets/countdown-dot.svg" width="5" height="5" alt=""></i>';
+    return `
+      <div class="countdown">
+        <div class="countdown__digits" aria-live="off"><span data-unit="d">${c.d}</span>${sep}<span data-unit="h">${c.h}</span>${sep}<span data-unit="m">${c.m}</span>${sep}<span data-unit="s">${c.s}</span></div>
+        <p class="countdown__ends">${c.label}</p>
+      </div>`;
+  };
+
+  // Figma stats bar 7247:81484: countdown | promo icon | one or two stats (one stat takes the space of two)
+  const statsBar = card => `
+    <div class="stats-bar" data-node-id="7247:81484">
+      <div class="stats-bar__time">${countdown(card.countdown)}</div>
+      <span class="stats-bar__icon static-ico${card.ended ? ' static-ico--ended' : ''}" data-icon="${card.icon}" aria-hidden="true"></span>
+      <div class="stats-bar__stats">${card.stats.map(s =>
+        `<div class="stats-bar__stat"><span>${s.label}</span><strong>${s.value}</strong></div>`).join('<i class="stats-bar__divider" aria-hidden="true"></i>')}</div>
+    </div>`;
+
+  // Figma "promoStatus" (5220:20112, variant Active). Static for every card for now.
+  const promoStatus = (text = 'Active &amp; Joined') => `
+    <div class="promo-status-row"><div class="promo-status" data-node-id="7308:55931">${text}</div></div>`;
+
+  // Figma "PromoBanner" 7247:81515: just the promo logo now (the artwork is the card background)
+  const promoLogo = promo => `
+    <div class="promo-logo" data-node-id="7247:81515"><img src="${promo.logo}" alt="${promo.name}"></div>`;
+
+  // Figma "info" 7247:81518: main attraction, min bet, optional call to action
+  const promoInfo = card => `
+    <div class="promo-info" data-node-id="7247:81518">
+      <div class="main-attraction"><span>${card.attraction.label}</span><strong>${card.attraction.value}</strong></div>
+      <p class="promo-info__min-bet">min bet: ${card.minBet}</p>
+      ${card.cta ? `<button class="btn btn--attention" type="button">${card.cta}</button>` : ''}
+    </div>`;
+
+  // Figma "PromoInfoHandle": opens the section below it (accordion in js/lobby.js)
+  const sectionHandle = (label, sectionId) => `
+    <button class="info-handle" type="button" aria-expanded="false" aria-controls="${sectionId}">
+      <img src="assets/icons/chevron-up.svg" width="26" height="26" alt=""><span>${label.toUpperCase()}</span><img src="assets/icons/chevron-up.svg" width="26" height="26" alt="">
+    </button>`;
+
+  const scrollbar = '<div class="scrollbar" aria-hidden="true"><span class="scrollbar__handle"></span></div>';
+
+  // Section bodies. Lists are filled by js/lobby.js (swapTickets, gamesGrid, winnersList).
+  const swapSection = tickets => `
+    <div class="swap">
+      <div class="swap__count"><span>No. of Tickets:</span><strong>${tickets}</strong></div>
+      <div class="swap__scroll"><div class="swap__list" data-scroll></div>${scrollbar}</div>
+    </div>`;
+
+  const prizesSection = ({ labels, rows }) => `
+    <div class="prizes">
+      <div class="prizes__labels"><span>${labels[0]}</span><span>${labels[1]}</span></div>
+      ${rows.map(([a, b, flag]) => `<div class="prize-row${flag ? ' is-unavailable' : ''}"><span>${a}</span><span>${b}</span></div>`).join('')}
+    </div>`;
+
+  const gamesSection = () => '<div class="games-grid"></div>';
+
+  const winnersSection = ({ ranked, me }) => `
+    <div class="winners${ranked ? ' winners--ranked' : ''}">
+      <div class="winners__col">
+        <div class="prizes__labels">${ranked ? '<span>Rank</span>' : ''}<span>Player ID</span><span>Prizes</span></div>
+        <div class="winner-row is-me">${me.map(v => `<span>${v}</span>`).join('')}</div>
+        <div class="winners__list" data-scroll${ranked ? ' data-ranked' : ''}></div>
+      </div>
+      ${scrollbar}
+    </div>`;
+
+  const rulesSection = () => `
+    <div class="rules">
+      <div class="rules__list" data-scroll>
+        <h3 class="rules__heading">Ut in purus et odio ullamcorper</h3>
+        <div class="rules__row">
+          <span class="ico ico--coins rules__icon"><img src="assets/icons/coins.svg" alt=""></span>
+          <p class="rules__box">Consectetur adipiscing elit. Sed rutrum, sapien vitae vulputate dignissim, nibh urna posuere risus</p>
+        </div>
+        <p class="rules__box rules__box--wide">Consectetur adipiscing elit. Sed rutrum, sapien vitae vulputate dignissim, nibh urna posuere risus</p>
+        <h3 class="rules__heading">Ut in purus et odio ullamcorper</h3>
+        <div class="rules__body">
+          <p>Vulputate vel non augue. In tincidunt nunc neque, a egestas dolor cursus vitae. Vulputate vel non augue. In tincidunt nunc neque, a egestas dolor cursus vitae.Vestibulum eget nunc pulvinar Fermentum enim vel, interdum ipsum. In mauris nisl, suscipit quis suscipit et, faucibus et velit. Suspendisse elit arcu, porttitor id dolor sit amet, accumsan gravida purus. Praesent ornare tincidunt neque, quis tincidunt enim volutpat sed. Sed non nibh venenatis, vehicula ante ac, tristique lorem.</p>
+          <p>&nbsp;</p>
+          <ol start="5">
+            <li>Fusce at ullamcorper nibh.<br>Pellentesque volutpat vel ipsum ut fermentum. Ut tempus maximus sollicitudin. Donec tincidunt, lacus vitae fringilla pellentesque, lorem leo viverra nunc, vitae scelerisque quam sem eget metus. Curabitur ut risus fermentum, pretium nisl rhoncus, iaculis elit. Proin feugiat dui turpis, at tristique quam feugiat id. Phasellus blandit, quam eu elementum pharetra, ante ipsum hendrerit justo, facilisis laoreet tortor libero quis orci.</li>
+          </ol>
+          <p>Vivamus eu mollis purus, sit amet luctus diam. Integer sed consequat velit. Aenean id enim eget lacus feugiat sodales. Aenean lacinia dapibus dui in euismod. Ut tincidunt ex eget lacus finibus ultrices. Nullam in mi vel sapien pulvinar faucibus accumsan sed dolor. Etiam eu est est. Morbi justo turpis, faucibus id mollis vel, hendrerit at neque. Quisque semper aliquet elit, ac ullamcorper justo faucibus eget. Aenean luctus massa vel urna ultrices, ac tristique mi fermentum. Nullam semper quam nisi, sed gravida tortor porttitor vel. Ut porta, diam vitae tempus blandit, quam tortor rutrum orci, sed tincidunt leo leo et purus. Maecenas ac efficitur risus, ac tempus ipsum. Proin sit amet nisi vitae enim euismod laoreet.</p>
+        </div>
+      </div>
+      ${scrollbar}
+    </div>`;
+
+  // Figma "Promo Card - Raffles" 7247:81472: artwork background, title, then Main + section handles.
+  // The body scrolls as a whole when the card is short (data-flow-below, js/lobby.js promoAccordion).
+  const promoCard = card => {
+    const promo = PROMOS[card.promo];
+    return `
+    <article class="promo-card" id="${card.id}" aria-label="${card.name}" data-node-id="7247:81472">
+      <div class="card-bg" aria-hidden="true"><img src="${promo.bg}" alt=""></div>
+      ${cardTitle(card.title)}
+      <div class="promo-card__body" data-flow-below="560">
+        <div class="promo-main" data-node-id="7247:81482">
+          ${statsBar(card)}
+          ${promoStatus()}
+          ${promoLogo(promo)}
+          ${promoInfo(card)}
+        </div>
+        ${card.sections.map(s => {
+          const id = `${card.id}-${s.key}`;
+          return `${sectionHandle(s.label, id)}
+        <section class="promo-section promo-section--${s.key}" id="${id}">${s.body()}</section>`;
+        }).join('')}
+      </div>
+    </article>`;
+  };
+
+  const list = document.getElementById('promo-list');
+  if (list) list.innerHTML = CARDS.map(promoCard).join('');
+})();

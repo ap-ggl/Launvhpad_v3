@@ -19,18 +19,16 @@
   --transp-white-0: rgba(255, 255, 255, 0);
   --transp-white-25: rgba(255, 255, 255, 0.25);
   --transp-white-50: rgba(255, 255, 255, 0.5);
+  --transp-white-75: rgba(255, 255, 255, 0.75);
   --transp-black-25: rgba(0, 0, 0, 0.25);
   --transp-black-50: rgba(0, 0, 0, 0.5);
   --icon-background: #192b3f;
   --section-open: #007d13;          /* prototype toggles */
-  --section-handle-open: #a4832c;   /* open section handle (user override of the Figma green) */
   --notice: #f56000;                /* Prize Drops "Switch game to participate" */
 
   /* Launchpad colours
-     --lp-tint-rgb: launchpad background gradient colour, as "r, g, b" so it can take alpha
-     --lp-section:  section handle base colour */
+     --lp-tint-rgb: launchpad background gradient colour, as "r, g, b" so it can take alpha */
   --lp-tint-rgb: 4, 115, 180;      /* accent_2 - mid #0473b4 */
-  --lp-section: #003b7d;           /* accent_2 - dark */
   --lp-scroll: #0066cc;            /* scrollbar handle — accent */
   --info-border: #0473b4;                         /* accent_2 - mid */
 

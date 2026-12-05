@@ -1,24 +1,3 @@
-// Shared sections: a section with data-clone-from="<id>" gets a copy of that section's content
-// (Prize Drops reuses the Raffles Prizes, Games and Rules). Runs first so later setup (game tiles,
-// scrollbars, countdowns) applies to the copies too. Ids inside the copy are dropped to keep them unique.
-document.querySelectorAll('[data-clone-from]').forEach(target => {
-  const src = document.getElementById(target.dataset.cloneFrom);
-  if (!src) return;
-  target.innerHTML = src.innerHTML;
-  target.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
-});
-
-// Card title bars (Figma "Title and Close" 7171:6570): every card in the list starts with its
-// data-title and a ✕ that collapses the launchpad (wired in protoToggles). Long titles scroll (tabCards).
-document.querySelectorAll('#promo-list > .promo-card').forEach(card => {
-  const bar = document.createElement('header');
-  bar.className = 'card-title';
-  bar.innerHTML = `<button class="card-title__close" type="button" aria-label="Close"><img src="assets/icons/close-16.svg" width="16" height="16" alt=""></button>
-    <h2 class="card-title__text"><span class="card-title__inner"></span></h2>`;
-  bar.querySelector('.card-title__inner').textContent = card.dataset.title || '';
-  card.prepend(bar);
-});
-
 // Countdowns: each ticks down from the value shown in the Figma frame (00:01:25:36 = d:h:m:s)
 document.querySelectorAll('.countdown').forEach(function countdown(root) {
   const el = unit => root.querySelector(`[data-unit="${unit}"]`);
@@ -71,7 +50,6 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     handles.forEach((handle, i) => {
       const isOpen = i + 1 === index;     // handle directly above the open panel
       handle.classList.toggle('is-open', isOpen);
-      handle.classList.toggle('is-after-open', i === index); // handle directly below it
       handle.setAttribute('aria-expanded', String(isOpen));
       handle.querySelectorAll('img').forEach(img => { img.src = isOpen ? CHEVRON_DOWN : CHEVRON_UP; });
     });
@@ -125,7 +103,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     const i = panels.findIndex(p => p.id === btn.dataset.opens);
     if (i > 0) btn.addEventListener('click', () => open(i));
   });
-  // Card left out of view (tabCards) → back to Main, without animating
+  // Card left out of view (cardDeck) → back to Main, without animating
   card.addEventListener('promo:reset', () => { if (!panels[0].classList.contains('is-open')) open(0, true); });
 
   const names = card.id === 'promo-raffles' ? ['main', 'swap', 'prizes', 'games', 'rules'] : [];
@@ -258,9 +236,9 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   typeRadios.forEach(r => r.addEventListener('change', () => setType(r.value)));
   // Floating: chevron toggles Small ↔ Hidden (no timers between states). Small cycles through one
   // summary per promo card every 4s while shown, looping; tapping it opens Full on that summary's card
-  // (lp:show-card → tabCards). Each summary's number is copied from its card's stats cell.
+  // (lp:show-card → cardDeck). Each summary's number is copied from its card's stats cell.
   const slides = [...(flOpen?.querySelectorAll('.fl-slide') || [])];
-  const statCell = s => [...(document.getElementById(s.dataset.card)?.querySelectorAll('.promo-stats__cell') || [])]
+  const statCell = s => [...(document.getElementById(s.dataset.card)?.querySelectorAll('.stats-bar__stat') || [])]
     .find(c => c.querySelector('span')?.textContent.trim() === s.dataset.stat)?.querySelector('strong');
   slides.forEach(s => { s.querySelector('strong').textContent = statCell(s)?.textContent.trim() ?? ''; });
   let slideIndex = 0, slideTimer = null, winning = false;
@@ -539,81 +517,10 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   });
 })();
 
-// Jackpots card: four jackpot sections (Figma 5388:75156), each with tickers and a horizontal
-// "Curated Games for you" row (tiles filled in by gamesGrid below). Static mock data.
-(function jackpots() {
-  const list = document.getElementById('jackpots-list');
-  if (!list) return;
-  // ticker: label, value, fill px, optional: big (24px value), w (bar px, else full width),
-  // narrow (83px right padding), wash (JM card colour), img (JM bar texture), icon (KM)
-  const SECTIONS = [
-    { key: 'jm', name: 'Jackpot Madness', logo: 'jackpots/jm-logo.png', tickers: [
-      { label: 'MADNESS', value: '8,280.94', big: true, fill: 115, wash: 'rgba(139, 83, 251, 0.5)', img: 'jm-bar-1.png' },
-      { label: 'MAYHEM', value: '364.05', fill: 135, w: 291, wash: 'rgba(244, 48, 77, 0.5)', img: 'jm-bar-2.png' },
-      { label: 'MANIA', value: '18.58', fill: 63, w: 218, wash: 'rgba(0, 169, 166, 0.5)', img: 'jm-bar-3.png' },
-    ] },
-    { key: 'km', name: 'King Millions', logo: 'jackpots/km-logo.png', tickers: [
-      { label: 'GRAND', value: '22,227,280.94', big: true, fill: 115, icon: 'km-icon-grand.png' },
-      { label: 'MAJOR', value: '1,007,150.05', fill: 135, narrow: true, icon: 'km-icon-major.png' },
-    ] },
-    { key: 'mm', name: 'Mega Moolah', logo: 'jackpots/mm-logo.png', tickers: [
-      { label: 'MEGA', value: '40,335,846.69', fill: 135, w: 386, narrow: true },
-      { label: 'MAJOR', value: '9,576,354.83', fill: 135, w: 322, narrow: true },
-      { label: 'MINOR', value: '2,332,082.63', fill: 63, w: 237, narrow: true },
-      { label: 'MINI', value: '3,443.85', fill: 63, w: 163, narrow: true },
-    ] },
-    { key: 'lol', name: 'Lotsa Loot', logo: 'jackpots/lol-logo.png', tickers: [
-      { label: 'LEGENDARY', value: '8,280.94', big: true, fill: 115 },
-      { label: 'LUXURY', value: '364.05', fill: 135, narrow: true },
-      { label: 'LUCKY', value: '18.58', fill: 63, w: 218, narrow: true },
-    ] },
-  ];
-
-  const ticker = (t, card) => {
-    const cls = ['jp-ticker', card && 'jp-ticker--card', t.big && 'jp-ticker--big', t.narrow && 'jp-ticker--narrow'].filter(Boolean).join(' ');
-    const width = t.w ? `width:${t.w}px` : 'width:100%';
-    const label = `<span class="jp-ticker__label">${t.label}</span>`, value = `<span class="jp-ticker__value">${t.value}</span>`;
-    // JM: label and amount share a row the width of the bar; others stack label over amount
-    const text = card ? `<div class="jp-ticker__row" style="${width}">${label}${value}</div>` : label + value;
-    const bar = `<div class="jp-bar${t.img ? ' jp-bar--img' : ''}" style="${width}${t.img ? `;--bar-img:url('assets/jackpots/${t.img}')` : ''}">
-        ${t.icon ? `<img class="jp-bar__icon" src="assets/jackpots/${t.icon}" alt="">` : ''}
-        <span class="jp-bar__fill" style="width:${t.fill}px"></span></div>`;
-    return `<div class="${cls}"${t.wash ? ` style="--wash:${t.wash}"` : ''}>${text}${bar}</div>`;
-  };
-
-  list.innerHTML = SECTIONS.map(s => `
-    <section class="jp jp--${s.key}" aria-label="${s.name}">
-      <div class="jp__bg" aria-hidden="true"></div>
-      <div class="jp__head">
-        <img class="jp__logo" src="assets/${s.logo}" alt="${s.name}">
-        ${s.tickers.map(t => ticker(t, s.key === 'jm')).join('')}
-      </div>
-      <div class="jp-games">
-        <h3 class="jp-games__title">Curated Games for you</h3>
-        <div class="jp-games__list"></div>
-      </div>
-    </section>`).join('');
-
-  // Top fade only while something is scrolled out of view at the top
-  const syncFade = () => list.classList.toggle('is-scrolled', list.scrollTop > 0);
-  list.addEventListener('scroll', syncFade, { passive: true });
-  syncFade();
-
-  // Mouse drag scrolls a games row sideways (touch/trackpad scroll natively)
-  list.querySelectorAll('.jp-games__list').forEach(row => {
-    let x0 = 0, s0 = 0, down = false;
-    row.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) { down = true; x0 = e.clientX; s0 = row.scrollLeft; } });
-    window.addEventListener('pointermove', e => { if (down) row.scrollLeft = s0 - (e.clientX - x0); });
-    window.addEventListener('pointerup', () => { down = false; });
-  });
-})();
-
 // Game tiles (Figma GameIcon). Fills every .games-grid (Raffles, Tournament, Prize Drops sections:
-// 8 games repeated over 6 rows of 3) and every jackpot .jp-games__list (Wacky Panda, Thunderstruck,
-// 4 Spicy ×2). Static mock data; not interactive beyond scrolling.
+// 8 games repeated over 6 rows of 3). Static mock data; not interactive beyond scrolling.
 (function gamesGrid() {
   const grids = document.querySelectorAll('.games-grid');
-  const rows = document.querySelectorAll('.jp-games__list');
 
   const TILES = {
     wacky: ['wacky-panda', 'Wacky Panda'],
@@ -634,7 +541,6 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     'queens', 'mermaids', 'wacky',
   ];
 
-  const ROW = ['wacky', 'thunder', 'spicy', 'wacky', 'thunder', 'spicy'];
 
   const tile = key => {
     const [file, name] = TILES[key];
@@ -651,9 +557,8 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
       </div>
     </div>`;
   };
-  const gridHTML = ORDER.map(tile).join(''), rowHTML = ROW.map(tile).join('');
+  const gridHTML = ORDER.map(tile).join('');
   grids.forEach(g => { g.innerHTML = gridHTML; });
-  rows.forEach(r => { r.innerHTML = rowHTML; });
 })();
 
 // Prize Drops Winners + Tournament Leaderboard: 20 mock rows (Figma 5928:307390 / 5928:306162).
@@ -698,7 +603,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   select(new URLSearchParams(location.search).get('game'));
 })();
 
-// Full view: the promo cards form an endless deck (Figma "launchpad state3 - alt01.1" 7209:60342).
+// Full view: the promo cards form an endless deck (Figma "LaunchpadCards_FullSize" 7247:81470).
 // data-stack 0 = top card, 1–2 peek out below it, the rest wait hidden at the back. Swipe left to
 // advance (the top card flies out and goes to the back), swipe right for the exact reverse. The dots
 // show the top card. select(i) puts card i on top; lp:show-card does the same from the other states.
@@ -706,7 +611,6 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   const list = document.getElementById('promo-list');
   if (!list) return;
   const cards = [...list.children];
-  let title = null, titleText = null, marquee;
   const dots = document.querySelector('.deck-dots');
   cards.forEach(() => dots?.append(document.createElement('i')));
   // Deck position of each card relative to the top one: 0 = top, 1–2 peek out behind it, the rest wait
@@ -719,51 +623,10 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     dots?.querySelectorAll('i').forEach((d, k) => d.classList.toggle('is-active', k === current));
   };
 
-  // The selected card's title bar: titles too long for it scroll slowly to the end, pause, then
-  // quickly fade out, jump back to the start and fade in, pause, and repeat. Only the selected card's
-  // title runs; the others rest at the start.
-  function setTitle(card) {
-    const next = card.querySelector('.card-title__text');
-    if (next === title) return;
-    marquee?.cancel();
-    title?.classList.remove('is-overflowing');
-    title = next;
-    titleText = title?.querySelector('.card-title__inner');
-    fitTitle();
-  }
-  const SPEED = 30, PAUSE = 1500, FADE = 200;   // px/s, ms, ms
-  function fitTitle() {
-    if (!title) return;
-    marquee?.cancel();
-    title.classList.remove('is-overflowing');
-    if (titleText.offsetWidth <= title.clientWidth) return;
-    title.classList.add('is-overflowing');
-    const over = titleText.offsetWidth - title.clientWidth;
-    const move = (over / SPEED) * 1000, total = 2 * PAUSE + move + 2 * FADE;
-    const at = x => `translateX(${x}px)`;
-    let t = 0;
-    const k = (x, opacity, dt, easing) => ({ transform: at(x), opacity, offset: (t += dt) / total, ...(easing && { easing }) });
-    marquee = titleText.animate([
-      k(0, 1, 0),
-      k(0, 1, PAUSE, 'ease-in-out'),   // pause at the start, then scroll
-      k(-over, 1, move),
-      k(-over, 1, PAUSE),              // pause at the end
-      k(-over, 0, FADE),               // fade out…
-      k(0, 0, 0),                      // …jump back…
-      k(0, 1, FADE),                   // …fade in
-    ], { duration: total, iterations: Infinity });
-  }
-  let lastW = 0;   // refit only when the available width changes (not on our own class toggles)
-  new ResizeObserver(() => {
-    if (list.clientWidth !== lastW) { lastW = list.clientWidth; fitTitle(); }
-  }).observe(list);
-  document.fonts?.ready.then(fitTitle);
-
   let current = -1;
   function select(i) {
     current = i;
     cards.forEach((c, k) => { c.inert = k !== i; });
-    setTitle(cards[i]);
     layoutDeck();
   }
   select(Math.max(0, cards.findIndex(c => c.id === 'promo-raffles')));
@@ -801,7 +664,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   let deckDrag = null, flying = false, swallow = false;
   const lerp = (a, b, p) => a + (b - a) * p;
   // Deck positions 0–2 as transforms: the cards behind sit lower and narrower. Match the css.
-  const TY = [0, 10.667, 21.333], SX = [1, 362 / 386, 314 / 386];
+  const TY = [0, 8, 16], SX = [1, 362 / 386, 314 / 386];
   const between = (from, to, p) => `translateY(${lerp(TY[from], TY[to], p)}px) scaleX(${lerp(SX[from], SX[to], p)})`;
   const offLeft = x => `translateX(${x}px) rotate(${x / 33}deg)`;   // the swiped-away card, left of the deck
   const follow = (d, p) => {
@@ -820,7 +683,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   list.addEventListener('pointerdown', e => {
     if (flying || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const top = cards[current];
-    if (!top.contains(e.target) || e.target.closest('.jp-games__list')) return;
+    if (!top.contains(e.target)) return;
     deckDrag = { top, x: e.clientX, y: e.clientY, dx: 0, active: false };
   });
   window.addEventListener('pointermove', e => {

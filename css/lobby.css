@@ -22,11 +22,12 @@ img { display: block; }
 /* Cap-height trim, matching Figma's text-box-trim (cap / alphabetic).
    line-height = Roboto cap height (0.711em) reproduces it within ~0.2px and,
    unlike `text-box`, works in every browser. */
-.card-title__text,
 .btn,
 .countdown__digits span,
 .countdown__ends,
-.promo-stats__cell > *,
+.stats-bar__stat > *,
+.promo-status,
+.promo-info__min-bet,
 .info-handle span {
   line-height: 0.711;
 }
@@ -333,7 +334,7 @@ img { display: block; }
    One element; each state sets its size, side inset, blur and shadow, and fades in its own
    background + content layer. All of it transitions, so switching state animates both ways.
 
-   State 3 (Figma "Launchpad - Overlay"): full height of the game area, blur 16, white 5% fill.
+   State 3 (Figma "Launchpad - Overlay"): full height of the game area, black 75%, no blur.
    State 1 (Figma "Launchpad_Stage1"):    28px strip inset 4px each side, blur 4.
    Both: 16px bottom radius + 1px accent_1-mid stroke on the bottom edge. */
 .game-area { container-type: size; }   /* lets State 3 content size itself to the game area (cqw/cqh) */
@@ -353,8 +354,8 @@ img { display: block; }
   right: 0;
   height: calc(100% - 12px);
   overflow: hidden;
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(0px);   /* State 3 doesn't blur the game; the small states set their own */
+  backdrop-filter: blur(0px);
   border-radius: 0 0 16px 16px;
   box-shadow: 0 4px 4px rgba(0, 0, 0, 0.25);
 }
@@ -384,11 +385,7 @@ img { display: block; }
   opacity: 0;
   transition: opacity var(--lp-dur) var(--lp-ease);
 }
-.overlay__bg--s3 {
-  background:
-    linear-gradient(to bottom, var(--black) 0%, rgba(var(--lp-tint-rgb), 0.5) 5%, rgba(var(--lp-tint-rgb), 0) 50%),
-    rgba(255, 255, 255, 0.05);
-}
+.overlay__bg--s3 { background: rgba(0, 0, 0, 0.75); }
 .overlay__bg--s1 {
   background: linear-gradient(to bottom, rgba(0, 0, 0, 0.75) 0%, rgba(var(--lp-tint-rgb), 0.75) 88.942%, rgba(var(--lp-tint-rgb), 0.25) 100%);
 }
@@ -839,53 +836,45 @@ img { display: block; }
     transform var(--lp-in-dur) var(--lp-bounce) var(--lp-in-delay);
 }
 
-/* ---------- Card title bar (Figma "Title and Close" 7171:6570) ----------
-   First row of every card (added by js/lobby.js from the card's data-title). Figma puts it inside Main;
-   here it sits above the card body so it stays visible (with its ✕) while a section is open. The ✕
-   sits at the left edge, outside the flow; the 24px side padding keeps the centred title clear of it. */
+/* ---------- Card title bar (Figma "Title and Close" 7247:81479) ----------
+   First row of every card (js/cards.js cardTitle), above the body so it stays visible (with its ✕) while
+   a section is open. Black; the title takes 1 or 2 lines as needed, always centred. The ✕ sits at the
+   left edge, outside the flow; the 26px side padding keeps the centred title clear of it. */
 .card-title {
   position: relative;
+  z-index: 1;
   flex: none;
-  height: 28px;
+  min-height: 36px;
   display: flex;
   align-items: center;
-  padding: 6px 24px;
-  border-radius: 4px 4px 0 0;
-  background: var(--accent-1-dark);
+  padding: 2px 26px;
+  background: var(--black);
 }
 .card-title__close {
   position: absolute;
-  top: 6px;
+  top: 50%;
   left: 8px;
   z-index: 1;
   width: 16px;
   height: 16px;
+  transform: translateY(-50%);
 }
-.card-title__close::before { content: ""; position: absolute; inset: -6px -8px; }   /* bigger tap target */
+.card-title__close::before { content: ""; position: absolute; inset: -10px -8px; }   /* bigger tap target */
 .card-title__close img { width: 16px; height: 16px; }
-/* Title: centred when it fits. Longer titles (.is-overflowing, js/lobby.js) get feathered edges and
-   slowly scroll. Vertical padding (cancelled by the negative margin) keeps the cap-height-trimmed glyphs
-   from being clipped. */
 .card-title__text {
   flex: 1 0 0;
   min-width: 0;
-  margin: -8px 0;
-  padding: 8px 0;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
   font-size: 14px;
-  font-weight: 500;   /* Figma Bold 14; lighter on request */
+  font-weight: 700;
+  line-height: 16px;
   text-align: center;
   text-transform: uppercase;
-  white-space: nowrap;
 }
-.card-title__inner { display: inline-block; }
-.card-title__text.is-overflowing {
-  text-align: left;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent);
-  mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent);
-}
-/* Padding keeps the first/last letter clear of the feather at each end of the scroll */
-.card-title__text.is-overflowing .card-title__inner { padding: 0 16px; }
 
 /* Fills State 3 between the 12px top padding and the deck dots */
 .overlay__content {
@@ -893,18 +882,30 @@ img { display: block; }
   min-height: 0;
 }
 
-/* ---------- Promo card ---------- */
+/* ---------- Promo card (Figma "Promo Card - Raffles" 7247:81472) ----------
+   The promo artwork covers the whole card (.card-bg) inside a 4px black frame, under a black fade
+   (top → clear at 25% → black at 95%). 2px accent_1-dark stroke, 8px radius. No blur. */
 .promo-card {
   position: relative;
   height: 100%;
   display: flex;
   flex-direction: column;
   padding: 4px;
-  /* Figma "Promo Card - Raffles": blur 18, black 75%, 2px accent_1-dark stroke, 8px radius. */
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
   border-radius: 8px;
-  background: rgba(0, 0, 0, 0.75);
+  background: var(--black);
+}
+.card-bg {
+  position: absolute;
+  inset: 4px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.card-bg img { width: 100%; height: 100%; object-fit: cover; }
+.card-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, var(--black) 0%, transparent 25.481%, var(--black) 95%);
 }
 /* The stroke is an inset shadow (takes no layout space: Main 524 + 4×30 + 8 = 652) on an overlay,
    so it can stay above the deck's black cover (css below). */
@@ -928,10 +929,13 @@ img { display: block; }
 .promo-main.is-open,
 .promo-section.is-open { flex-grow: 1; }
 
+/* Figma "Main" 7247:81482: stats bar, status, logo and info, 2px apart */
 .promo-main {
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 2px;
+  padding: 2px;
 }
 /* Children keep their open size while Main collapses, as in Figma */
 .promo-main > * { flex-shrink: 0; }
@@ -1160,8 +1164,14 @@ img { display: block; }
   text-align: center;
   white-space: nowrap;
 }
-.main-attraction span { font-size: 18px; line-height: 0.711; }
-.main-attraction strong { font-size: 28px; line-height: 0.711; color: var(--accent-1-mid); }
+.main-attraction { filter: drop-shadow(0 0 15px rgba(0, 0, 0, 0.75)); }
+.main-attraction span { font-size: 24px; line-height: 0.711; }
+.main-attraction strong {
+  font-size: 40px;
+  line-height: 0.711;
+  color: var(--accent-1-mid);
+  text-shadow: 0 0 6px rgba(255, 230, 162, 0.5);
+}
 
 /* ---------- Prize Drops card: Winners section (Figma 5928:307381) ---------- */
 .winners {
@@ -1214,148 +1224,6 @@ img { display: block; }
   background: var(--accent-1-mid);
   color: var(--black);
 }
-
-/* ---------- Jackpots card (Figma "Jackpot Card" 5935:309180) ----------
-   Vertical list of jackpot sections. Bottom fade over 10% (Figma: 5%, doubled per review); a
-   mirrored top fade appears only once the list is scrolled (.is-scrolled, js/lobby.js). */
-.jackpots {
-  flex: 1 0 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  overflow-y: auto;
-  overflow-x: hidden;
-  overscroll-behavior-y: contain;   /* vertical only: horizontal swipes pass through to the card carousel */
-  scrollbar-width: none;
-  border-radius: 4px;
-  --fade-top: 0%;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-top), #000 90%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-top), #000 90%, transparent 100%);
-}
-.jackpots.is-scrolled { --fade-top: 10%; }
-.jackpots::-webkit-scrollbar { display: none; }
-
-.jp {
-  position: relative;
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-bottom: 12px;
-  overflow: hidden;
-}
-.jp__bg { position: absolute; inset: 0; }
-.jp--jm .jp__bg {
-  background:
-    linear-gradient(to bottom, rgba(46, 46, 46, 0.19), rgba(0, 0, 0, 0.63) 58.654%),
-    url("../assets/jackpots/jm-bg.jpg") center / cover;
-}
-.jp--km .jp__bg {
-  background:
-    linear-gradient(to bottom, rgba(112, 0, 118, 0.21), #a900b2),
-    url("../assets/jackpots/km-bg.jpg") center / cover,
-    var(--glass);
-}
-.jp--mm .jp__bg {
-  background:
-    linear-gradient(rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.62)),
-    linear-gradient(to top, #ff0000, #4bb521),
-    var(--glass);
-}
-.jp--lol .jp__bg {
-  background:
-    linear-gradient(to bottom, rgba(0, 0, 0, 0.38), #000),
-    url("../assets/jackpots/lol-bg-tile.png") top left / 59px 59.5px repeat;
-}
-
-.jp__head {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 4px;
-}
-.jp--km .jp__head { height: 184px; }
-.jp__logo { width: 100%; height: 56px; object-fit: contain; }
-.jp--jm .jp__logo { height: 76px; }
-.jp--km .jp__logo { flex: 1 0 0; min-height: 0; height: auto; }
-
-/* Ticker: label + amount, then a progress bar. JM tickers are padded colour-washed cards;
-   the others are plain rows (some with 83px right padding, as in Figma). */
-.jp-ticker {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 0 8px;
-  overflow: hidden;
-  white-space: nowrap;
-}
-.jp-ticker--narrow { padding-right: 83px; }
-.jp-ticker--card {
-  padding: 8px;
-  border-radius: 4px;
-  background: linear-gradient(to right, var(--wash), transparent);
-}
-.jp-ticker__row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-}
-.jp-ticker__label { font-size: 14px; font-weight: 700; line-height: 0.711; color: var(--accent-1-bright); }
-.jp-ticker__value { font-size: 16px; font-weight: 800; line-height: 0.711; }
-.jp-ticker--big .jp-ticker__value { font-size: 24px; }
-.jp-bar {
-  position: relative;
-  flex: none;
-  display: flex;
-  align-items: center;
-  padding: 2px;
-  border: 1px solid var(--accent-1-mid);
-  border-radius: 100px;
-  background:
-    linear-gradient(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.2)),
-    linear-gradient(to bottom, var(--accent-1-dark), var(--accent-1-bright));
-}
-.jp-bar--img { background: linear-gradient(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.2)), var(--bar-img) center / cover, linear-gradient(to bottom, var(--accent-1-dark), var(--accent-1-bright)); }
-.jp-bar__fill {
-  height: 12px;
-  border-radius: 100px;
-  background: linear-gradient(to bottom, var(--accent-1-bright), var(--accent-1-dark));
-  box-shadow: 1px 0 1px rgba(0, 0, 0, 0.25);
-}
-.jp-bar__icon { position: absolute; right: -8.5px; top: -30.33px; width: 40px; height: 40px; object-fit: contain; }
-.jp-ticker:has(.jp-bar__icon) { overflow: visible; }
-
-/* "Curated Games for you" row: horizontal scroller with faded side edges
-   (masks/mask - fade horiz both sides, inlined) */
-.jp-games { position: relative; display: flex; flex-direction: column; gap: 4px; }
-.jp-games__title {
-  margin: 0;
-  padding: 8px 16px 8px 32px;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 0.711;
-}
-.jp-games__list {
-  display: flex;
-  gap: 12px;
-  padding: 8px 12px 12px;
-  margin: -8px 0 -12px;   /* room for tile shadows without changing layout */
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  touch-action: pan-x pan-y;
-  -webkit-mask-image: linear-gradient(to right, transparent 1%, #000 4%, #000 96%, transparent 99%);
-  mask-image: linear-gradient(to right, transparent 1%, #000 4%, #000 96%, transparent 99%);
-}
-.jp-games__list::-webkit-scrollbar { display: none; }
-.jp-games__list > .game-tile { flex: none; }
 
 /* ---------- Games section (Figma GameListGrid 5908:196059) ----------
    3 columns of 112.658px cells (100px tiles centred), 8px / 12px gaps. The grid is ~354px wide in
@@ -1559,7 +1427,7 @@ img { display: block; }
   transition: none;
 }
 .promo-card__body.is-flow > .is-open { height: auto; }
-.promo-card__body.is-flow .promo-banner { flex: none; height: 321px; }   /* Figma 389 − the 68px Jackpot bar */
+.promo-card__body.is-flow :is(.promo-logo, .promo-info) { flex: none; height: 210px; }   /* Figma height with the Jackpot bar */
 /* Inner lists show everything; their own scrollbars and edge fades go away */
 .promo-card__body.is-flow :is(.swap, .swap__scroll, .swap__list, .prizes, .winners, .winners__list, .games-grid, .rules, .rules__list) {
   flex: none;
@@ -1573,41 +1441,16 @@ img { display: block; }
 .promo-card__body.is-flow .rules__list { flex: 1 0 0; }
 .promo-card__body.is-flow .scrollbar { display: none; }
 
-/* Banner takes Main's spare height: 302 with jackpot, 370 without */
-.promo-banner {
-  position: relative;
-  flex: 1 0 0;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 2px;
-}
-.promo-banner__bg {
-  position: absolute;
-  inset: 0;
-  /* Same gradient as assets/promo-banner-mask.svg — inlined because file:// blocks SVG mask URLs */
-  -webkit-mask-image: linear-gradient(to bottom, #000 30.2885%, transparent 96.6346%);
-  mask-image: linear-gradient(to bottom, #000 30.2885%, transparent 96.6346%);
-}
-.promo-banner__bg img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.promo-banner__fg {
-  position: relative;
+/* ---------- Promo logo (Figma "PromoBanner" 7247:81515) ----------
+   Shares Main's spare height with the info block below it */
+.promo-logo {
   flex: 1 0 0;
   min-height: 0;
   width: 100%;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px 32px;
+  padding: 3px 34px;
 }
-.promo-banner__logo {
+.promo-logo img {
   flex: 1 0 0;
   min-width: 0;
   height: 100%;
@@ -1635,68 +1478,60 @@ img { display: block; }
   white-space: nowrap;
 }
 .btn--attention {
+  height: 36px;
   background: var(--accent-1-dark);
-  border-top: 1px solid var(--transp-white-0);
+  border-top: 2px solid var(--transp-white-0);
+  box-shadow: 0 4px 4px rgba(0, 0, 0, 0.25);
   color: var(--accent-1-bright);
 }
 .btn--attention:hover { filter: brightness(1.1); }
 .btn--attention:active { filter: brightness(0.92); }
-.btn--info {
-  border: 1px solid var(--info-border);
-  color: var(--white);
-}
-/* "Switch game to participate" call to action (Prize Drops, not in Figma); opens the Games section
-   (data-opens, js/lobby.js) */
-.btn--notice {
-  border: 1px solid var(--white);
-  background: var(--notice);
-  color: var(--white);
-}
-/* Concluded campaign status (not in Figma): grey text + outline, from the expired Prize Drop greys */
-.btn--ended {
-  border-color: #a4a4a4;
-  color: #a4a4a4;
-}
-
-/* ---------- Banner stats row (Figma 7171:6540) ----------
-   Countdown cell on the left half; one stat (Raffles: MY TICKETS) or two (Tournament, Prize Drops —
-   not in Figma, split on request) on the right half. Outer bottom corners round to 16px. */
-.promo-stats {
-  position: relative;
+/* ---------- Stats bar (Figma 7247:81484) ----------
+   Countdown | promo icon | stats. One stat takes the space of two; two share it with a divider. */
+.stats-bar {
   flex: none;
   width: 100%;
-  display: flex;
-  gap: 2px;
-}
-.promo-stats__cell {
-  flex: 1 0 0;
-  min-width: 0;
   height: 48px;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
+  gap: 4px;
+  padding: 4px 0;
   overflow: hidden;
   border-radius: 4px;
   background: var(--transp-black-50);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.stats-bar__time {
+  flex: 1 0 0;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+.stats-bar__icon { flex: none; width: 40px; height: 40px; margin: 0 -0.5px; }
+.stats-bar__stats {
+  flex: 1 0 0;
+  min-width: 146.7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.stats-bar__stat {
+  flex: 1 0 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
   font-weight: 700;
   text-align: center;
   white-space: nowrap;
 }
-.promo-stats__cell--time {
-  flex: 0 0 calc(50% - 1px);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.2);
-  border-bottom-left-radius: 16px;
-}
-.promo-stats__cell:last-child { border-bottom-right-radius: 16px; }
-.promo-stats__cell span { font-size: 12.227px; }
-.promo-stats__cell strong { font-size: 21.61px; color: var(--accent-1-mid); }
-/* Two stats sharing the right half: smaller type so the values fit */
-.promo-stats__cell:nth-child(3) span,
-.promo-stats__cell:nth-child(2):not(:last-child) span { font-size: 9px; }
-.promo-stats__cell:nth-child(3) strong,
-.promo-stats__cell:nth-child(2):not(:last-child) strong { font-size: 16px; }
+.stats-bar__stats:has(> :nth-child(2)) .stats-bar__stat { flex: 0 0 70px; }
+.stats-bar__stat span { font-size: 12.227px; text-transform: uppercase; }
+.stats-bar__stat strong { font-size: 21.61px; color: var(--accent-1-mid); }
+.stats-bar__divider { flex: none; width: 1px; height: 20px; border-radius: 1px; background: rgba(255, 255, 255, 0.12); }
 
 /* ---------- Countdown (Figma "Coountdown" 7171:6543) ---------- */
 .countdown {
@@ -1725,27 +1560,60 @@ img { display: block; }
   margin: 0;
   font-size: 8.105px;
   font-weight: 700;
-  color: var(--accent-2-light);
+  color: var(--transp-white-50);
 }
 
-/* ---------- Main info (Figma "info" 7171:6581): main attraction + buttons under the banner ---------- */
-.promo-info {
+/* ---------- Status (Figma "promoStatus" 5220:20112, Active) ----------
+   Static "Active & Joined" on every card for now. 24px above and below. */
+.promo-status-row {
   flex: none;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding: 24px 0;
+}
+.promo-status {
+  min-width: 160px;
+  padding: 12px 24px;
+  border: 1px solid #039c2c;
+  border-radius: 100px;
+  background: rgba(0, 0, 0, 0.12);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  box-shadow: inset 0 0 16px #039c2c;
+  font-size: 16px;
+  font-weight: 500;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* ---------- Info (Figma "info" 7247:81518): main attraction, min bet, call to action ---------- */
+.promo-info {
+  flex: 1 0 0;
+  min-height: 160px;
   width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  justify-content: center;
+  gap: 24px;
   padding: 16px 0;
 }
+.promo-info__min-bet {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+  color: var(--transp-white-75);
+}
 
-/* ---------- Accordion handles ----------
-   Base is accent_2-dark (green when its section is open) with a white tint that steps
-   down the stack (21% → 14% → 7% → none). Corners: 4px, except 16px on the side
-   that touches the open panel — set by js/lobby.js via .is-open / .is-after-open. */
+/* ---------- Accordion handles (Figma "PromoInfoHandle" 7247:81527) ----------
+   Grey glass: grey 12% over a 15px blur, 1px white 10% top edge, label + chevrons at white 75%.
+   Corners 16px on top, 4px below. The handle above the open section (.is-open, js/lobby.js) is the
+   "BottomOpen" variant (Figma 5214:32743): gold glass, corners 4px on top and 16px below, gold glow. */
 .info-handle {
-  --tint: 0;
-  --base: var(--lp-section);   /* see css/tokens.css */
+  position: relative;
+  z-index: 1;
   flex: none;
   width: 100%;
   height: 30px;
@@ -1753,39 +1621,33 @@ img { display: block; }
   align-items: center;
   justify-content: space-between;
   overflow: hidden;
-  border-radius: 4px;
-  /* "highlight - top" / "highlight - bottom": 1px strokes fading out to the left and right edges
-     (grad - white fade horiz = transp white 0% → 50% → 0%; the black fade's stops aren't exposed
-     by the MCP, so it mirrors the white one at 50% black) */
-  background:
-    linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent) top / 100% 1px no-repeat,
-    linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.5), transparent) bottom / 100% 1px no-repeat,
-    linear-gradient(rgba(255, 255, 255, var(--tint)), rgba(255, 255, 255, var(--tint))),
-    var(--base);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px 16px 4px 4px;
+  background: rgba(128, 128, 128, 0.12);
+  -webkit-backdrop-filter: blur(15px);
+  backdrop-filter: blur(15px);
   font-size: 14px;
   font-weight: 700;
+  color: var(--transp-white-75);
 }
-.info-handle.is-open { --base: var(--section-handle-open); border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
-.info-handle.is-after-open { border-top-left-radius: 16px; border-top-right-radius: 16px; }
-/* Tint steps by position in the card (any card): 1st 21%, 2nd 14%, 3rd 7%, 4th none */
-:is(.promo-card, .promo-card__body) > .info-handle:nth-of-type(1) { --tint: 0.21; }
-:is(.promo-card, .promo-card__body) > .info-handle:nth-of-type(2) { --tint: 0.14; }
-:is(.promo-card, .promo-card__body) > .info-handle:nth-of-type(3) { --tint: 0.07; }
-:is(.promo-card, .promo-card__body) > .info-handle:nth-of-type(4) { --tint: 0; }
-/* Base colour (blue ↔ green) and corners animate with the panels */
-@property --base {
-  syntax: "<color>";
-  inherits: false;
-  initial-value: #003b7d;
+.info-handle.is-open {
+  border-top-color: transparent;
+  border-radius: 4px 4px 16px 16px;
+  /* black 12% over accent_1-bright 25%, flattened to one colour so it can transition */
+  background-color: rgba(165, 149, 105, 0.34);
+  box-shadow: inset 0 -4px 11.6px var(--accent-1-bright), 0 4px 16px -8px var(--accent-1-bright);
+  color: var(--white);
 }
 .screen.is-ready .info-handle {
   transition:
-    --base var(--acc-dur) ease,
+    background-color var(--acc-dur) ease,
+    box-shadow var(--acc-dur) ease,
     border-radius var(--acc-dur) var(--acc-ease),
     filter 0.12s ease;
 }
-.info-handle:hover { filter: brightness(1.12); }
-.info-handle img { width: 26px; height: 26px; }
+.info-handle:hover { filter: brightness(1.2); }
+.info-handle img { width: 26px; height: 26px; opacity: 0.75; }
+.info-handle.is-open img { opacity: 1; }
 
 /* Static icon colours: each --ico-* falls back to the reference artwork's colour. The ended raffle
    uses the expired-campaign greys. */
@@ -1800,9 +1662,9 @@ img { display: block; }
   --ico-paper: #ededed;
 }
 
-/* ---------- Full view: card stack (Figma "launchpad state3 - alt01.1" 7209:60342) ----------
-   The promo cards form an endless deck. The top card is the full 386px width and 21.33px shorter
-   than the list; the next two peek out below it, each 10.67px lower and narrower (inset 12 / 36px
+/* ---------- Full view: card stack (Figma "LaunchpadCards_FullSize" 7247:81470) ----------
+   The promo cards form an endless deck. The top card is the full 386px width and 16px shorter
+   than the list; the next two peek out below it, each 8px lower and narrower (inset 12 / 36px
    each side, as a horizontal scale), covered in black. The rest wait hidden at the back. js/lobby.js
    cardDeck sets data-stack (0 = top) and handles the swipe. Scaling (not resizing) means a card's
    content is never re-laid out when it moves up — it just scales into place. */
@@ -1818,12 +1680,12 @@ img { display: block; }
   --sx: calc(314 / 386);
   position: absolute;
   top: 0;
-  bottom: 21.333px;
+  bottom: 16px;
   left: 8px;
   width: 386px;
   height: auto;
   z-index: 1;
-  transform: translateY(calc(var(--k) * 10.667px)) scaleX(var(--sx));
+  transform: translateY(calc(var(--k) * 8px)) scaleX(var(--sx));
   transition: opacity 0.2s ease, transform 0.25s var(--acc-ease);
 }
 .promo-card[data-stack="0"] { --k: 0; --sx: 1; z-index: 3; }
@@ -1848,7 +1710,6 @@ img { display: block; }
 .promo-card.is-revealing::before { opacity: var(--cover, 1); transition: opacity 0.2s ease; }
 .promo-card.is-following,
 .promo-card.is-following::before { transition: none; }
-.promo-card:not([data-stack="0"]):not(.is-incoming) { -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* Swipe right: the previous top card comes back from the back of the deck, uncovered, above the rest */
 .promo-card.is-incoming { z-index: 4; opacity: 1; visibility: visible; }
 .promo-card.is-incoming::before { opacity: 0; }
@@ -1859,7 +1720,7 @@ img { display: block; }
 .promo-card.no-anim,
 .promo-card.no-anim::before { transition: none; }
 
-/* Dots under the deck (Figma 7199:13034): 8px, 10px apart; the top card's dot is a 61px pill */
+/* Dots under the deck (Figma 7247:81593): 8px, 10px apart; the top card's dot is a 60.7px pill */
 .deck-dots {
   flex: none;
   display: flex;
@@ -1872,10 +1733,10 @@ img { display: block; }
   width: 8px;
   height: 8px;
   border-radius: 4px;
-  background: var(--neutral);
+  background: #d9d9d9;
   transition: width 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
-.deck-dots i.is-active { width: 61px; }
+.deck-dots i.is-active { width: 60.689px; }
 
 :focus-visible { outline: 2px solid var(--accent-1-bright); outline-offset: 2px; }
 
