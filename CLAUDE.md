@@ -26,6 +26,7 @@ HTML test page (prototype) of an in-game lobby for slot games, built from a Figm
 ## Suggested structure
 ```
 index.html            # lobby page
+TODO.md               # the user's to-do list for the prototype (tick items off as they're done)
 icons-animation.html  # user-supplied reference for the icon art + animations (not part of the lobby)
 css/                  # styles (tokens.css for Figma variables, then component styles)
 js/                   # promo cards: mock data + component functions (cards.js), lobby behaviour (lobby.js), promo icons (mono-icons.js)
