@@ -941,6 +941,15 @@ img { display: block; }
 .promo-main > * { flex-shrink: 0; }
 
 .promo-section.is-open { padding: 16px; }
+/* Sections sit on black 75% over the card artwork. Always set (a closed section is 0 tall), so the
+   fill grows and shrinks with the accordion instead of popping in. The open section also paints the
+   same black 16px above and below itself (solid shadows, not clipped by its overflow), under the half
+   of each neighbouring handle, so the artwork doesn't show through the handles' rounded corners. */
+.promo-section {
+  --fill: rgba(0, 0, 0, 0.75);
+  background: var(--fill);
+}
+.promo-section.is-open { box-shadow: 0 -16px 0 var(--fill), 0 16px 0 var(--fill); }
 
 /* ---------- Swap Tickets section (Figma 5908:196017) ---------- */
 .swap {
@@ -1384,7 +1393,7 @@ img { display: block; }
 }
 .screen.is-ready .promo-main,
 .screen.is-ready .promo-section {
-  transition: flex-grow var(--acc-dur) var(--acc-ease), padding var(--acc-dur) var(--acc-ease);
+  transition: flex-grow var(--acc-dur) var(--acc-ease), padding var(--acc-dur) var(--acc-ease), box-shadow var(--acc-dur) ease;
 }
 /* Main's content fades as it collapses, and back in as it reopens */
 .promo-main > * { transition: opacity var(--acc-dur) ease; }
