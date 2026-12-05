@@ -776,10 +776,28 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     });
   }
   const screen = document.querySelector('.screen');
-  let leaveTimer;
+  let leaveTimer, lastState = screen?.dataset.lpState;
+  // Opening Full: the shown card plays the end of the swipe-right landing (coming in from the left, see
+  // the deck swipe below), as a hint that the cards swipe. Only that card moves: the deck first jumps
+  // to its new layout without transitions (opening on another card would otherwise still be moving it
+  // up — narrow, covered — under the landing), then the card lands on its final top-of-deck transform.
+  const LAND_FROM = -240, LAND_MS = 320;   // px left of its place (tilted like a swiped card); duration
+  let landing = null;
+  const land = card => {
+    if (!screen.classList.contains('is-ready') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    landing?.cancel();
+    cards.forEach(c => c.classList.add('no-anim'));
+    void list.offsetWidth;
+    cards.forEach(c => c.classList.remove('no-anim'));
+    landing = card.animate([{ transform: offLeft(LAND_FROM) }, { transform: between(0, 0, 0) }],
+      { duration: LAND_MS, easing: 'cubic-bezier(0, 0, 0.2, 1)' });   // same curve as .is-incoming.is-flying
+  };
   if (screen) new MutationObserver(() => {
+    const st = screen.dataset.lpState;
     clearTimeout(leaveTimer);
-    if (screen.dataset.lpState !== '3') leaveTimer = setTimeout(() => cards.forEach(resetCard), 400);
+    if (st !== '3') leaveTimer = setTimeout(() => cards.forEach(resetCard), 400);
+    else if (lastState !== '3') land(cards[current]);
+    lastState = st;
   }).observe(screen, { attributes: true, attributeFilter: ['data-lp-state'] });
 
   // Card stack swipe (touch, pen or mouse); vertical drags are left alone so the card's own lists still
@@ -796,7 +814,12 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   // Deck positions 0–2 as transforms: the cards behind sit lower and narrower. Match the css.
   const TY = [0, 8, 16], SX = [1, 362 / 386, 314 / 386];
   const between = (from, to, p) => `translateY(${lerp(TY[from], TY[to], p)}px) scaleX(${lerp(SX[from], SX[to], p)})`;
-  const offLeft = x => `translateX(${x}px) rotate(${x / 33}deg)`;   // the swiped-away card, left of the deck
+  // The swiped-away card, left of the deck: tilted, and lowered by the height the tilt lifts its raised top
+  // corner (half its width × sin angle), so no part rises above the deck and gets cut off at the top
+  const offLeft = x => {
+    const deg = x / 33;
+    return `translateX(${x}px) translateY(${193 * Math.sin(Math.abs(deg) * Math.PI / 180)}px) rotate(${deg}deg)`;
+  };
   const follow = (d, p) => {
     if (d.mode === 'next') {
       if (d.next) { d.next.style.transform = between(1, 0, p); d.next.style.setProperty('--cover', String(1 - p)); }
@@ -837,7 +860,10 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
       involved(d).forEach(c => c.classList.add('is-following'));
     }
     d.dx = d.mode === 'next' ? Math.min(0, dx) : Math.max(0, dx);
-    if (d.mode === 'next') d.top.style.transform = `translateX(${d.dx}px) rotate(${d.dx / 40}deg)`;
+    if (d.mode === 'next') {
+      const deg = d.dx / 40;   // same lift as offLeft, for the angle used while dragging
+      d.top.style.transform = `translateX(${d.dx}px) translateY(${193 * Math.sin(Math.abs(deg) * Math.PI / 180)}px) rotate(${deg}deg)`;
+    }
     follow(d, Math.min(1, Math.abs(d.dx) / (d.top.offsetWidth / 2)));
   });
   const deckRelease = () => {
