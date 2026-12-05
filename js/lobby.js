@@ -134,22 +134,23 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   });
 
   // Launchpad type + state → data-lp-type / data-lp-state on the screen (?type=, ?state=; Floating by default).
-  //   Dropdown: State 1 | 2 | 3.   Floating: hidden | small | 3 (Full = State 3).
+  //   Both types: hidden | small | full (the same names, so both can follow the same behaviour patterns).
+  //   Dropdown: Hidden = 38×28 tab, Small = 28px strip, both drawn over the game (no reserved space).
+  //   Floating: Hidden = chevron tab, Small = the pill with the summary cards. Full is shared.
   // CSS animates the overlay between states; content of inactive states is made inert.
   const radios = [...document.querySelectorAll('input[name="lp-state"]')];
   const typeRadios = [...document.querySelectorAll('input[name="lp-type"]')];
-  const stateLayers = {
-    0: document.querySelector('.overlay__s0'),
-    1: document.querySelector('.overlay__s1'),
-    2: document.querySelector('.overlay__s2'),
-    3: document.querySelector('.overlay__s3'),
+  const stateLayers = {   // Dropdown Hidden / Small, Full (Floating's Hidden / Small: floatLayer)
+    hidden: document.querySelector('.overlay__s0'),
+    small: document.querySelector('.overlay__s1'),
+    full: document.querySelector('.overlay__s3'),
   };
   const floatLayer = document.querySelector('.overlay__fl');
   const flToggle = document.querySelector('.fl-toggle');
   const flOpen = document.querySelector('.fl-open');
-  const STATES = { dropdown: ['0', '1', '2', '3'], floating: ['hidden', 'small', '3'] };   // Dropdown 0 = Hidden
+  const STATES = ['hidden', 'small', 'full'];
   const s1Hide = document.querySelector('.overlay__s1-hide');
-  const HOME = { dropdown: '1', floating: 'small' };   // where ✕ from State 3 lands
+  const HOME = 'small';   // where ✕ from Full lands
   const lpType = () => screen.dataset.lpType || 'dropdown';
   const overlay = document.querySelector('.overlay');
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -157,7 +158,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
 
   // Launchpad size/shape bounce. Reads the current geometry, switches state, reads the target
   // geometry from CSS, then animates old → slightly past target → back. Overshoot is capped in px
-  // (not proportional) so a big State 3 → 1 collapse doesn't dip below the strip's height.
+  // (not proportional) so a big Full → Small collapse doesn't dip below the strip's height.
   const GEOMETRY = ['top', 'height', 'left', 'right',
     'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius'];
   const readGeometry = () => {
@@ -190,34 +191,35 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     bounce.onfinish = done;
     bounce.oncancel = done;
   }
-  const PILL = ['small', 'hidden'];
+  const isPill = n => lpType() === 'floating' && (n === 'small' || n === 'hidden');
 
-  const setState = n => {
+  // typeFrom: the geometry before a type switch (setType), so the same state in the other type animates too
+  const setState = (n, typeFrom = null) => {
     const prev = screen.dataset.lpState;
     const animate = overlay && screen.classList.contains('is-ready') && !reduceMotion.matches
-      && prev !== n;
-    const from = animate ? readGeometry() : null;   // includes any in-flight bounce
+      && (prev !== n || !!typeFrom);
+    const from = animate ? typeFrom || readGeometry() : null;   // includes any in-flight bounce
     bounce?.cancel();
 
     screen.dataset.lpState = n;
-    if (n !== '2') screen.classList.remove('lp-no-reserve');   // see trigger()
-    radios.forEach(r => { r.checked = r.value === n && !r.closest('label').hidden; });
-    Object.entries(stateLayers).forEach(([k, el]) => { if (el) el.inert = k !== n; });
-    if (s1Hide) s1Hide.inert = n !== '1';
+    const dropdown = lpType() === 'dropdown';
+    radios.forEach(r => { r.checked = r.value === n; });
+    Object.entries(stateLayers).forEach(([k, el]) => { if (el) el.inert = k !== n || (k !== 'full' && !dropdown); });
+    if (s1Hide) s1Hide.inert = !dropdown || n !== 'small';
     if (floatLayer) {
-      floatLayer.inert = n !== 'small' && n !== 'hidden';
-      flOpen.inert = n !== 'small';
+      floatLayer.inert = dropdown || n === 'full';
+      flOpen.inert = dropdown || n !== 'small';
       flToggle.setAttribute('aria-expanded', String(n === 'small'));
       flToggle.setAttribute('aria-label', n === 'small' ? 'Hide launchpad' : 'Show launchpad');
     }
 
     if (!animate) return;
-    if (PILL.includes(prev) && n === '3') {
+    if (isPill(prev) && n === 'full') {
       const to = readGeometry();
       animateGeometry({ ...to, height: 0 }, to);
-    } else if (prev === '3' && PILL.includes(n)) {
+    } else if (prev === 'full' && isPill(n)) {
       retractToTop(from);
-    } else if (prev === 'hidden' && n === 'small') {
+    } else if (!typeFrom && isPill(n) && prev === 'hidden' && n === 'small') {
       animateGeometry(from, readGeometry(), 0.6, true);   // Hidden → Small: one gentle bounce (user tweak)
     } else {
       animateGeometry(from, readGeometry());
@@ -225,14 +227,12 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   };
   radios.forEach(r => r.addEventListener('change', () => setState(r.value)));
 
-  // Type switch: shows that type's state options and moves to its default state (State 3 / Full
-  // is shared, so it stays open).
+  // Type switch: keeps the state (both types have the same three) and morphs into the other type's look
   const setType = t => {
+    const from = overlay && screen.classList.contains('is-ready') && screen.dataset.lpType !== t ? readGeometry() : null;
     screen.dataset.lpType = t;
     typeRadios.forEach(r => { r.checked = r.value === t; });
-    radios.forEach(r => { r.closest('label').hidden = r.closest('label').dataset.type !== t; });
-    const st = screen.dataset.lpState;
-    setState(STATES[t].includes(st) ? st : HOME[t]);
+    setState(screen.dataset.lpState, from);
   };
   typeRadios.forEach(r => r.addEventListener('change', () => setType(r.value)));
   // Floating: chevron toggles Small ↔ Hidden (no timers between states). Small shows one summary card
@@ -295,7 +295,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   };
   const runSlides = () => {
     clearTimeout(slideTimer); slideTimer = null;
-    if (screen.dataset.lpState === 'small' && rotation().length > 1 && !winning) {
+    if (screen.dataset.lpState === 'small' && lpType() === 'floating' && rotation().length > 1 && !winning) {
       slideTimer = setTimeout(() => {
         showSlide(slides.indexOf(nextAfter(slides[slideIndex])));
         runSlides();
@@ -335,13 +335,11 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   //   Floating: Small shows that promo's summary (Hidden opens to Small for the sequence), then
   //   celebrate() plays on it: the logo / icon box fades out, the card glows gold, particles fly from
   //   there into the number inside the card, the number bounces and changes, and the box fades back in.
-  //   Dropdown: State 2 pops in from Hidden / State 1 (or plays in place if already shown) showing that
-  //   promo, winBG fades in while particles fly from both sides into the centred number, which bounces
-  //   and changes. The new value shows everywhere (Small summary, State 1, State 2, the card's stats);
-  //   after a 4s hold the launchpad goes back to the state it was opened from. In State 3 / Full the
-  //   value just changes.
+  //   Dropdown (to be brought up to par with Floating): Small shows that promo's message and the value
+  //   changes; Hidden just changes the value. The new value shows everywhere (Floating summary, Dropdown
+  //   message, the card's stats). Floating: after a 4s hold the launchpad goes back to the state it was
+  //   opened from. In Full the value just changes.
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  const s2 = stateLayers[2], s2Fx = s2?.querySelector('.s2-fx'), s2Count = s2?.querySelector('.s2-count');
   function particles(fx, toX, toY, duration, spawn, N = 18) {
     for (let k = 0; k < N; k++) {
       const p = document.createElement('i');
@@ -362,8 +360,6 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     }
   }
   const fromMark = () => ({ x0: 6 + Math.random() * 38, y0: 6 + Math.random() * 36 });           // Small: the icon box
-  const fromSides = k => ({ x0: k % 2 ? 274 + Math.random() * 130 : -10 + Math.random() * 130,   // State 2: both ends
-    y0: Math.random() * 56 });
   // Per promo type: the stat a trigger changes and how
   const EVENTS = {
     raffles: { stat: 'MY TICKETS', action: 'Grant Ticket', next: v => v + 1 },
@@ -371,30 +367,6 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   };
   const cardStat = (id, stat) => [...(document.getElementById(id)?.querySelectorAll('.stats-bar__stat') || [])]
     .find(c => c.querySelector('span')?.textContent.trim() === stat)?.querySelector('strong');
-  const S2_PROMO = {   // State 2 background + logo per campaign
-    rb: ['assets/promo-banner-bg-2.jpg', 'assets/floating/logo-rewards-burst.svg'],
-    zgt: ['assets/promo-banner-bg-1.jpg', 'assets/floating/logo_ZGT.svg'],
-  };
-  // State 2 shows one promo's number (Figma 5908:195968 is the raffle version; the same layout serves a tournament)
-  const syncS2 = () => {
-    if (!s2Count) return;
-    const card = promos().find(c => c.id === s2.dataset.card), ev = card && EVENTS[card.icon];
-    if (!ev) return;
-    s2Count.textContent = cardStat(card.id, ev.stat)?.textContent.trim() ?? '';
-    const label = card.icon === 'trophy' ? 'POSITION' : 'TICKETS';
-    s2.querySelector('.s2-label').textContent = label;
-    s2.setAttribute('aria-label', `Open ${card.name}: ${card.icon === 'trophy' ? 'position ' + s2Count.textContent : s2Count.textContent + ' tickets'}`);
-  };
-  const showS2 = card => {
-    s2.dataset.card = card.id;
-    const icon = s2.querySelector('.s2-icon');
-    if (icon.dataset.icon !== card.icon) { icon.dataset.icon = card.icon; icon.innerHTML = window.monoIcon(card.icon); }
-    const [bg, logo] = S2_PROMO[card.promo] || S2_PROMO.rb;
-    s2.querySelector('.s2-bg img').src = bg;
-    s2.querySelector('.s2-logo img').src = logo;
-    syncS2();
-  };
-  syncS2();
   // The promo's new value, everywhere it shows
   const advance = card => {
     const ev = EVENTS[card.icon], cell = cardStat(card.id, ev.stat);
@@ -402,7 +374,6 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     const next = String(ev.next(parseInt(cell.textContent, 10) || 0));
     cell.textContent = next;
     slides.forEach(sl => { if (sl.dataset.card === card.id && sl.dataset.stat === ev.stat) sl.querySelector('strong').textContent = next; });
-    syncS2();
     updateLabel();
     syncMsgs();
     renderTriggers();   // a tournament at 1st has nowhere to go
@@ -442,45 +413,29 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     const slide = slides.find(sl => sl.dataset.card === card.id);
     if (winning) return;
     const st = screen.dataset.lpState, floating = lpType() === 'floating';
-    if (st === '3' || (floating && !slide)) { advance(card); return; }
+    if (st === 'full' || (floating && !slide)) { advance(card); return; }
+    if (!floating) {
+      const m = msgs.findIndex(x => x.dataset.card === card.id);
+      if (st === 'small' && m >= 0) { showMsg(m); runMsgs(); }
+      advance(card);
+      return;
+    }
     winning = true;
     renderTriggers();   // greyed out until the sequence (incl. the 4s hold) ends
-    const update = () => advance(card);
-    let shownState, restore = null;
-    if (floating) {
-      clearTimeout(slideTimer); slideTimer = null;
-      const target = slides.indexOf(slide);
-      const needsRoll = slideIndex !== target;
-      if (needsRoll) showSlide(target);
-      if (st === 'hidden') { restore = 'hidden'; setState('small'); }
-      await wait(restore ? BOUNCE_MS + 250 : needsRoll ? MOVE_MS + 50 : 0);   // Small open, summary in place
-      shownState = 'small';
-      await celebrate(slide, update);
-    } else {
-      // From Hidden the reserved space stays removed (no game resize for a short pop-in)
-      if (st === '0') screen.classList.add('lp-no-reserve');
-      showS2(card);
-      if (st !== '2') { restore = st; setState('2'); await wait(BOUNCE_MS + 250); }   // State 2 open
-      shownState = '2';
-      s2.classList.add('is-winning');   // winBG fades in
-      if (!reduceMotion.matches) {
-        const r = s2Count.getBoundingClientRect(), box = s2Fx.getBoundingClientRect();
-        const scale = box.width / s2Fx.offsetWidth || 1;   // the phone screen may be scaled
-        particles(s2Fx, (r.left + r.width / 2 - box.left) / scale, (r.top + r.height / 2 - box.top) / scale, FLY, fromSides, 24);
-        await wait(FLY * 1.25);
-        pop(s2Count);
-        await wait(180);   // number changes at the top of the bounce
-      }
-      update();
-      await wait(800);
-      s2.classList.remove('is-winning');
-    }
+    let restore = null;
+    clearTimeout(slideTimer); slideTimer = null;
+    const target = slides.indexOf(slide);
+    const needsRoll = slideIndex !== target;
+    if (needsRoll) showSlide(target);
+    if (st === 'hidden') { restore = 'hidden'; setState('small'); }
+    await wait(restore ? BOUNCE_MS + 250 : needsRoll ? MOVE_MS + 50 : 0);   // Small open, summary in place
+    await celebrate(slide, () => advance(card));
 
     await wait(4000);
     winning = false;
     renderTriggers();
-    if (restore && screen.dataset.lpState === shownState) setState(restore);
-    else if (floating) runSlides();
+    if (restore && screen.dataset.lpState === 'small' && lpType() === 'floating') setState(restore);
+    else runSlides();
   }
   // The trigger list: active raffles and tournaments only (status from lp:status, min bet included)
   const triggerList = document.getElementById('trigger-list');
@@ -510,34 +465,29 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   if (slides.length) {
     showSlide(slides.indexOf(rotation()[0]));
     new MutationObserver(() => {
-      if (screen.dataset.lpState === 'small' && !winning) showSlide(slideIndex);   // reopened: logo first again
+      if (screen.dataset.lpState === 'small' && lpType() === 'floating' && !winning) showSlide(slideIndex);   // reopened: logo first again
       runSlides();
-    }).observe(screen, { attributes: true, attributeFilter: ['data-lp-state'] });
+    }).observe(screen, { attributes: true, attributeFilter: ['data-lp-state', 'data-lp-type'] });
   }
   flToggle?.addEventListener('click', () => setState(screen.dataset.lpState === 'small' ? 'hidden' : 'small'));
   flOpen?.addEventListener('click', () => {
     const s = slides[slideIndex];
     const card = s === joinSlide ? notJoined()[0]?.id : s?.dataset.card;
     if (card) document.dispatchEvent(new CustomEvent('lp:show-card', { detail: card }));
-    setState('3');
+    setState('full');
   });
-  // In-screen navigation: tapping the State 1 strip opens State 3 on the shown message's card; the State 2 banner
-  // opens it on the card it shows (data-card, set by the last trigger; Raffles by default); the ✕ in State 3 collapses to State 1.
-  stateLayers[1]?.addEventListener('click', () => {
+  // In-screen navigation: tapping the Dropdown Small strip opens Full on the shown message's card; the ✕ in
+  // Full collapses to Small.
+  stateLayers.small?.addEventListener('click', () => {
     const card = msgs[msgIndex]?.dataset.card;
     if (card) document.dispatchEvent(new CustomEvent('lp:show-card', { detail: card }));
-    setState('3');
+    setState('full');
   });
-  // Dropdown Hidden: the chevron on the State 1 strip hides it; the Hidden tab brings State 1 back
-  s1Hide?.addEventListener('click', () => setState('0'));
-  stateLayers[0]?.addEventListener('click', () => setState('1'));
-  stateLayers[2]?.addEventListener('click', () => {
-    document.dispatchEvent(new CustomEvent('lp:show-card', { detail: stateLayers[2].dataset.card }));
-    setState('3');
-  });
+  // Dropdown Hidden: the ✕ on the Small strip hides it; the Hidden tab brings Small back
+  s1Hide?.addEventListener('click', () => setState('hidden'));
+  stateLayers.hidden?.addEventListener('click', () => setState('small'));
 
-  // Vertical swipe gestures (touch, pen or mouse drag): swipe down on the State 1 strip / State 2
-  // banner → State 3. Fires once the gesture passes the threshold and is clearly vertical; the click
+  // Vertical swipe gestures (touch, pen or mouse drag): swipe down on the Dropdown Small strip → Full. Fires once the gesture passes the threshold and is clearly vertical; the click
   // that ends a swipe is swallowed so it doesn't also open the launchpad.
   function onSwipe(el, direction, action, threshold = 30) {
     if (!el) return;
@@ -556,10 +506,10 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     window.addEventListener('pointercancel', () => { start = null; });
     el.addEventListener('click', e => { if (fired) { e.stopPropagation(); e.preventDefault(); fired = false; } }, true);
   }
-  // State 1 strip: one message per promo card (campaign name + key stat + icon), cycling every 4s while
-  // State 1 is shown and resuming where it left off, like the Floating Small summaries. The promo
-  // background follows the shown message; tapping opens State 3 on that message's card.
-  const s1 = stateLayers[1];
+  // Dropdown Small strip: one message per promo card (campaign name + key stat + icon), cycling every 4s
+  // while shown and resuming where it left off, like the Floating Small summaries. The promo
+  // background follows the shown message; tapping opens Full on that message's card.
+  const s1 = stateLayers.small;
   const msgs = [...(s1?.querySelectorAll('.s1-msg') || [])];
   let msgIndex = 0, msgTimer = null;
   // Cross-fade: the incoming message fades in while the outgoing one fades out (css .s1-msg)
@@ -576,25 +526,23 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   }
   const runMsgs = () => {
     clearInterval(msgTimer); msgTimer = null;
-    if (screen.dataset.lpState === '1' && msgs.length > 1) {
+    if (screen.dataset.lpState === 'small' && lpType() === 'dropdown' && msgs.length > 1) {
       msgTimer = setInterval(() => showMsg((msgIndex + 1) % msgs.length), 4000);
     }
   };
   syncMsgs();
-  new MutationObserver(runMsgs).observe(screen, { attributes: true, attributeFilter: ['data-lp-state'] });
-  runMsgs();   // page may load straight into State 1 (?state=1)
+  new MutationObserver(runMsgs).observe(screen, { attributes: true, attributeFilter: ['data-lp-state', 'data-lp-type'] });
+  runMsgs();   // page may load straight into Dropdown Small
 
 
-  const toFull = () => { if (screen.dataset.lpState !== '3') setState('3'); };
-  onSwipe(stateLayers[1], 'down', toFull);
-  onSwipe(stateLayers[2], 'down', toFull);
-  document.querySelectorAll('.card-title__close').forEach(btn => btn.addEventListener('click', () => setState(HOME[lpType()])));
-  // Floating + Small by default (user choice); ?type=dropdown for States 1/2/3,
-  // ?state=hidden|small|full|3 for Floating
+  const toFull = () => { if (screen.dataset.lpState !== 'full') setState('full'); };
+  onSwipe(stateLayers.small, 'down', toFull);
+  document.querySelectorAll('.card-title__close').forEach(btn => btn.addEventListener('click', () => setState(HOME)));
+  // Floating + Small by default (user choice); ?type=dropdown, ?state=hidden|small|full (both types)
   const startType = params.get('type') === 'dropdown' ? 'dropdown' : 'floating';
   const qs = params.get('state');
-  const startState = qs === 'full' ? '3' : qs === 'hidden' && startType === 'dropdown' ? '0' : qs;
-  screen.dataset.lpState = STATES[startType].includes(startState) ? startState : HOME[startType];
+  const startState = qs === '3' ? 'full' : qs;   // ?state=3 kept from the old naming
+  screen.dataset.lpState = STATES.includes(startState) ? startState : HOME;
   setType(startType);
 
   // Enable height transitions only after first paint so ?x=off loads don't animate
@@ -859,7 +807,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
 
   // Cards return to their default state (Main open, every list scrolled back to the start) once out
   // of view: the old top card after each swipe, and all cards a moment after the launchpad leaves
-  // State 3 (once the collapse has hidden them).
+  // Full (once the collapse has hidden them).
   function resetCard(c) {
     c.dispatchEvent(new Event('promo:reset'));   // accordion → Main (promoAccordion)
     c.querySelectorAll('*').forEach(el => {
@@ -886,8 +834,8 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   if (screen) new MutationObserver(() => {
     const st = screen.dataset.lpState;
     clearTimeout(leaveTimer);
-    if (st !== '3') leaveTimer = setTimeout(() => cards.forEach(resetCard), 400);
-    else if (lastState !== '3') land(cards[current]);
+    if (st !== 'full') leaveTimer = setTimeout(() => cards.forEach(resetCard), 400);
+    else if (lastState !== 'full') land(cards[current]);
     lastState = st;
   }).observe(screen, { attributes: true, attributeFilter: ['data-lp-state'] });
 

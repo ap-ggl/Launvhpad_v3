@@ -382,12 +382,12 @@ img { display: block; }
   min-height: 0;
   width: 402px;
 }
-/* Game sits below the 26px LaunchpadReservedSpace */
+/* Game fills the whole game area; the launchpad (any type, any state) is drawn over it (no reserved space) */
 .game-area__game {
   position: absolute;
-  inset: 26px 0 0;
+  inset: 0;
   width: 100%;
-  height: calc(100% - 26px);
+  height: 100%;
   object-fit: fill;   /* whole texture always visible, stretched to the area (aspect ratio ignored) */
 }
 
@@ -395,10 +395,10 @@ img { display: block; }
    One element; each state sets its size, side inset, blur and shadow, and fades in its own
    background + content layer. All of it transitions, so switching state animates both ways.
 
-   State 3 (Figma "Launchpad - Overlay"): full height of the game area, black 75%, no blur.
-   State 1 (Figma "Launchpad_Stage1"):    28px strip inset 4px each side, blur 4.
+   Full (Figma "Launchpad - Overlay"): full height of the game area, black 75%, no blur.
+   Dropdown Small (Figma "Launchpad_Stage1"): 28px strip inset 4px each side, blur 4.
    Both: 16px bottom radius + 1px accent_1-mid stroke on the bottom edge. */
-.game-area { container-type: size; }   /* lets State 3 content size itself to the game area (cqw/cqh) */
+.game-area { container-type: size; }   /* lets Full content size itself to the game area (cqw/cqh) */
 
 .overlay {
   --lp-dur: 0.2s;   /* keep in sync with BOUNCE_MS in js/lobby.js */
@@ -415,7 +415,7 @@ img { display: block; }
   right: 0;
   height: calc(100% - 12px);
   overflow: hidden;
-  -webkit-backdrop-filter: blur(0px);   /* State 3 doesn't blur the game; the small states set their own */
+  -webkit-backdrop-filter: blur(0px);   /* Full doesn't blur the game; the small states set their own */
   backdrop-filter: blur(0px);
   border-radius: 0 0 16px 16px;
   box-shadow: 0 4px 4px rgba(0, 0, 0, 0.25);
@@ -451,7 +451,7 @@ img { display: block; }
   background: linear-gradient(to bottom, rgba(0, 0, 0, 0.75) 0%, rgba(var(--lp-tint-rgb), 0.75) 88.942%, rgba(var(--lp-tint-rgb), 0.25) 100%);
 }
 
-/* State 1 strip content */
+/* Dropdown Small strip content */
 .overlay__s1 {
   position: absolute;
   top: 0;
@@ -470,8 +470,7 @@ img { display: block; }
 .overlay__s1 { width: 100%; }
 /* Swipe zones (js/lobby.js onSwipe): stop the browser using vertical drags for page scroll /
    pull-to-refresh. */
-.overlay__s1,
-.overlay__s2 { touch-action: none; }
+.overlay__s1 { touch-action: none; }
 /* Alternating messages: the shown one sits in place, the hidden one waits below and the
    outgoing one leaves upwards, so each swap reads as a short upward roll. */
 .s1-msg {
@@ -520,7 +519,7 @@ img { display: block; }
   height: 20px;
 }
 
-/* State 1 hide button: the 20px ✕ at the strip's left (Figma 7188:52202) → State 0 */
+/* Dropdown Small hide button: the 20px ✕ at the strip's left (Figma 7188:52202) → Hidden */
 .overlay__s1-hide,
 .overlay__s0 {
   position: absolute;
@@ -543,68 +542,11 @@ img { display: block; }
 .overlay__s1-hide img,
 .overlay__s0 img { display: block; }
 .overlay__s1-hide { width: 36px; }   /* 8px padding either side of the ✕, as in Figma */
-.screen[data-lp-state="1"] .overlay__s1-hide,
-.screen[data-lp-state="0"] .overlay__s0 { opacity: 1; transform: none; }
+.screen[data-lp-type="dropdown"][data-lp-state="small"] .overlay__s1-hide,
+.screen[data-lp-type="dropdown"][data-lp-state="hidden"] .overlay__s0 { opacity: 1; transform: none; }
 
-/* State 2 banner content (Figma Launchpad_Stage2, 394×62) */
-.overlay__bg--s2 {
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.75) 0%, rgba(var(--lp-tint-rgb), 0.75) 49.519%, rgba(var(--lp-tint-rgb), 0) 100%);
-}
-.overlay__s2 {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 1;
-  width: 394px;
-  height: 62px;
-  opacity: 0;
-  transform: translateY(-14px);
-  transition: opacity var(--lp-out-dur) ease, transform var(--lp-out-dur) ease;
-}
-.overlay__s2 > * { position: absolute; }
-/* Promo photo fading out to the right (Figma mask: 75% → 0 at the middle; inlined, file:// blocks SVG masks) */
-.s2-bg {
-  inset: 0;
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(to right, rgba(0, 0, 0, 0.75), transparent 50%);
-  mask-image: linear-gradient(to right, rgba(0, 0, 0, 0.75), transparent 50%);
-}
-.s2-bg img { width: 100%; height: 100%; object-fit: cover; }
-/* Win glow (Figma winBG 7188:52450): gold at the centre, faded in by the "Grant Ticket" trigger */
-.s2-win {
-  inset: 0;
-  background: linear-gradient(to right, rgba(255, 230, 162, 0), var(--accent-1-mid) 49.519%, rgba(247, 220, 146, 0));
-  opacity: 0;
-  transition: opacity 0.4s ease;
-}
-.overlay__s2.is-winning .s2-win { opacity: 1; }
-.s2-row {
-  inset: 0;
-  display: flex;
-  align-items: center;
-  gap: 21px;
-  padding: 0 22px;
-}
-.s2-logo { position: relative; flex: none; width: 59px; height: 59px; }
-.s2-logo img { position: absolute; top: 13.68%; left: 1.35%; width: 97.36%; height: 72.93%; }
-.s2-info {
-  flex: 1 0 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  color: var(--white);
-  white-space: nowrap;
-}
-.s2-info strong { font-size: 36px; font-weight: 500; line-height: 0.711; }
-.s2-info span { font-size: 12px; font-weight: 700; line-height: 0.711; }
-.s2-icon { flex: none; width: 42px; height: 42px; margin: 0 2.5px; overflow: hidden; }
-.s2-fx { inset: 0; pointer-events: none; }
-
-/* State 3 content: fixed to the State 3 size (the game area) and centred, so it keeps its
-   layout while the overlay shrinks around it; it slides up + fades when leaving State 3.
+/* Full content: fixed to the Full size (the game area) and centred, so it keeps its
+   layout while the overlay shrinks around it; it slides up + fades when leaving Full.
    12px above and below the content; the deck dots sit under the cards. */
 .overlay__s3 {
   position: absolute;
@@ -622,16 +564,16 @@ img { display: block; }
   transition: opacity calc(var(--lp-out-dur) * 1.3) ease, transform calc(var(--lp-out-dur) * 2) var(--lp-ease);
 }
 
-/* --- State 3 --- */
-.screen[data-lp-state="3"] .overlay { height: 100%; }
-.screen[data-lp-state="3"] .overlay__bg--s3 { opacity: 1; }
-.screen[data-lp-state="3"] .overlay__s3 {
+/* --- Full (both types) --- */
+.screen[data-lp-state="full"] .overlay { height: 100%; }
+.screen[data-lp-state="full"] .overlay__bg--s3 { opacity: 1; }
+.screen[data-lp-state="full"] .overlay__s3 {
   opacity: 1;
   transform: translate(-50%, 0);
 }
 
-/* --- State 1 --- */
-.screen[data-lp-state="1"] .overlay {
+/* --- Dropdown Small (Figma Launchpad_Stage1): 28px strip drawn over the game --- */
+.screen[data-lp-type="dropdown"][data-lp-state="small"] .overlay {
   left: 4px;
   right: 4px;
   height: 28px;
@@ -639,14 +581,14 @@ img { display: block; }
   backdrop-filter: blur(4px);
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
 }
-.screen[data-lp-state="1"] .overlay__bg--s1 { opacity: 1; }
-.screen[data-lp-state="1"] .overlay__s1 {
+.screen[data-lp-type="dropdown"][data-lp-state="small"] .overlay__bg--s1 { opacity: 1; }
+.screen[data-lp-type="dropdown"][data-lp-state="small"] .overlay__s1 {
   opacity: 1;
   transform: none;
 }
 
-/* --- State 0, Dropdown Hidden (Figma Launchpad_Hidden 5908:195965): 38×28 tab, inset 4px --- */
-.screen[data-lp-state="0"] .overlay {
+/* --- Dropdown Hidden (Figma Launchpad_Hidden 5908:195965): 38×28 tab, inset 4px --- */
+.screen[data-lp-type="dropdown"][data-lp-state="hidden"] .overlay {
   left: 4px;
   right: calc(100% - 42px);
   height: 28px;
@@ -657,27 +599,7 @@ img { display: block; }
 .overlay__bg--s0 {
   background: linear-gradient(to bottom, rgba(0, 0, 0, 0.5) 0%, rgba(var(--lp-tint-rgb), 0.5) 49.519%, rgba(var(--lp-tint-rgb), 0) 100%);
 }
-.screen[data-lp-state="0"] .overlay__bg--s0 { opacity: 1; }
-/* No LaunchpadReservedSpace while hidden: the game moves up into the freed 26px */
-.screen[data-lp-state="0"] .game-area__game,
-.screen.lp-no-reserve .game-area__game { top: 0; height: 100%; }   /* also State 2 popped in from Hidden (js grantTicket) */
-.screen.is-ready .game-area__game { transition: top var(--lp-dur, 0.2s) ease, height var(--lp-dur, 0.2s) ease; }
-
-/* --- State 2 (62px banner, inset 4px, 36px bottom radius) --- */
-.screen[data-lp-state="2"] .overlay {
-  left: 4px;
-  right: 4px;
-  height: 62px;
-  border-radius: 0 0 36px 36px;
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
-}
-.screen[data-lp-state="2"] .overlay__bg--s2 { opacity: 1; }
-.screen[data-lp-state="2"] .overlay__s2 {
-  opacity: 1;
-  transform: none;
-}
+.screen[data-lp-type="dropdown"][data-lp-state="hidden"] .overlay__bg--s0 { opacity: 1; }
 
 /* --- Floating type: Small + Hidden (Figma "launchpad Floating" 7181:18029) ---
    The overlay itself becomes the floating pill (58px tall, 5px from the game area top: container
@@ -685,9 +607,9 @@ img { display: block; }
    next card's edge clears the pill's rounded corner by 2px), inset 4px, 12px radius, grey glass, no stroke.
    The glass is its own layer (.overlay__bg--fl), not a backdrop-filter on the overlay: a blurring parent
    stops the summary cards' own blur from seeing the card under them. Hidden sits where Small is, flush
-   left, chevron only (20px), right corners rounded. Same gradient as State 2; stroke is accent_1-dark. */
-.screen[data-lp-state="small"] .overlay,
-.screen[data-lp-state="hidden"] .overlay {
+   left, chevron only (20px), right corners rounded. Stroke is accent_1-dark. */
+.screen[data-lp-type="floating"][data-lp-state="small"] .overlay,
+.screen[data-lp-type="floating"][data-lp-state="hidden"] .overlay {
   top: 5px;
   left: 4px;
   right: calc(100% - 140px);
@@ -697,16 +619,16 @@ img { display: block; }
   backdrop-filter: none;
   box-shadow: 0 2px 12px 4px rgba(0, 0, 0, 0.5);
 }
-.screen[data-lp-state="small"] .overlay::after,
-.screen[data-lp-state="hidden"] .overlay::after { box-shadow: none; }
+.screen[data-lp-type="floating"][data-lp-state="small"] .overlay::after,
+.screen[data-lp-type="floating"][data-lp-state="hidden"] .overlay::after { box-shadow: none; }
 .overlay__bg--fl {
   background: rgba(128, 128, 128, 0.25);
   -webkit-backdrop-filter: blur(15px);
   backdrop-filter: blur(15px);
 }
-.screen[data-lp-state="small"] .overlay__bg--fl,
-.screen[data-lp-state="hidden"] .overlay__bg--fl { opacity: 1; }
-.screen[data-lp-state="hidden"] .overlay {
+.screen[data-lp-type="floating"][data-lp-state="small"] .overlay__bg--fl,
+.screen[data-lp-type="floating"][data-lp-state="hidden"] .overlay__bg--fl { opacity: 1; }
+.screen[data-lp-type="floating"][data-lp-state="hidden"] .overlay {
   left: 0;
   right: calc(100% - 20px);
   border-radius: 0 12px 12px 0;
@@ -725,11 +647,10 @@ img { display: block; }
   transform: translateY(-10px);
   transition: opacity var(--lp-out-dur) ease, transform var(--lp-out-dur) ease;
 }
-.screen[data-lp-state="small"] .overlay__fl,
-.screen[data-lp-state="hidden"] .overlay__fl { opacity: 1; transform: none; }
+.screen[data-lp-type="floating"][data-lp-state="small"] .overlay__fl,
+.screen[data-lp-type="floating"][data-lp-state="hidden"] .overlay__fl { opacity: 1; transform: none; }
 /* Full retracting to the top (js/lobby.js retractToTop): pill look + content stay hidden until it's done */
 .screen.lp-pill-wait .overlay__fl,
-.screen.lp-pill-wait .overlay__bg--s2,
 .screen.lp-pill-wait .overlay__bg--fl { opacity: 0; transition: none; }
 .screen.lp-pill-wait .overlay::after { box-shadow: none; }
 .overlay__fl button {
@@ -755,26 +676,26 @@ img { display: block; }
   height: 20px;
   transition: transform var(--lp-dur) var(--lp-ease);
 }
-.screen[data-lp-state="hidden"] .fl-toggle { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25)); }
+.screen[data-lp-type="floating"][data-lp-state="hidden"] .fl-toggle { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25)); }
 /* Hidden: tap area twice the 20px tab (user request), reaching past the pill to the right. The
    overlay stops clipping so the extension can take taps; Small's content is dropped at once so
    nothing shows outside the shrinking pill. */
-.screen[data-lp-state="hidden"]:not(.lp-pill-wait) .overlay { overflow: visible; }
-.screen[data-lp-state="hidden"] .overlay__fl { pointer-events: none; }   /* only the toggle takes taps */
-.screen[data-lp-state="hidden"] .fl-toggle { pointer-events: auto; }
-.screen[data-lp-state="hidden"] .fl-toggle::before {
+.screen[data-lp-type="floating"][data-lp-state="hidden"]:not(.lp-pill-wait) .overlay { overflow: visible; }
+.screen[data-lp-type="floating"][data-lp-state="hidden"] .overlay__fl { pointer-events: none; }   /* only the toggle takes taps */
+.screen[data-lp-type="floating"][data-lp-state="hidden"] .fl-toggle { pointer-events: auto; }
+.screen[data-lp-type="floating"][data-lp-state="hidden"] .fl-toggle::before {
   content: "";
   position: absolute;
   inset: 0 -20px 0 0;
 }
-.screen[data-lp-state="hidden"] .fl-toggle__chevron { transform: rotate(180deg); }   /* Figma swaps to "Icon - Chevron Right" */
+.screen[data-lp-type="floating"][data-lp-state="hidden"] .fl-toggle__chevron { transform: rotate(180deg); }   /* Figma swaps to "Icon - Chevron Right" */
 .fl-toggle__divider {
   position: absolute;
   top: 3.5px;
   right: -2.5px;
   transition: opacity var(--lp-dur) var(--lp-ease);
 }
-.screen[data-lp-state="hidden"] .fl-toggle__divider { opacity: 0; transition: none; }
+.screen[data-lp-type="floating"][data-lp-state="hidden"] .fl-toggle__divider { opacity: 0; transition: none; }
 .overlay__fl .fl-open {
   position: relative;
   flex: none;
@@ -782,7 +703,7 @@ img { display: block; }
   height: 56px;
   transition: opacity var(--lp-dur) var(--lp-ease);
 }
-.screen[data-lp-state="hidden"] .fl-open { opacity: 0; transition: none; }
+.screen[data-lp-type="floating"][data-lp-state="hidden"] .fl-open { opacity: 0; transition: none; }
 
 /* Value going up on a summary card (js/lobby.js celebrate, e.g. "Grant Ticket"): the logo / icon box
    fades out and gold particles fly from there into the number, inside the card (clipped to it) */
@@ -930,17 +851,13 @@ img { display: block; }
   color: var(--white);
 }
 
-/* Floating has no LaunchpadReservedSpace: the game fills the whole game area (Figma Game y 0) */
-.screen[data-lp-type="floating"] .game-area__game { inset: 0; height: 100%; }
-
 /* Incoming content (any state) bounces in on the same curve as the size change */
-.screen[data-lp-state="small"] .overlay__fl,
-.screen[data-lp-state="hidden"] .overlay__fl,
-.screen[data-lp-state="0"] .overlay__s0,
-.screen[data-lp-state="1"] .overlay__s1-hide,
-.screen[data-lp-state="1"] .overlay__s1,
-.screen[data-lp-state="2"] .overlay__s2,
-.screen[data-lp-state="3"] .overlay__s3 {
+.screen[data-lp-type="floating"][data-lp-state="small"] .overlay__fl,
+.screen[data-lp-type="floating"][data-lp-state="hidden"] .overlay__fl,
+.screen[data-lp-type="dropdown"][data-lp-state="hidden"] .overlay__s0,
+.screen[data-lp-type="dropdown"][data-lp-state="small"] .overlay__s1-hide,
+.screen[data-lp-type="dropdown"][data-lp-state="small"] .overlay__s1,
+.screen[data-lp-state="full"] .overlay__s3 {
   transition:
     opacity calc(var(--lp-in-dur) * 0.5) ease var(--lp-in-delay),
     transform var(--lp-in-dur) var(--lp-bounce) var(--lp-in-delay);
@@ -986,7 +903,7 @@ img { display: block; }
   text-transform: uppercase;
 }
 
-/* Fills State 3 between the 12px top padding and the deck dots */
+/* Fills Full between the 12px top padding and the deck dots */
 .overlay__content {
   flex: 1 0 0;
   min-height: 0;
@@ -1577,7 +1494,7 @@ img { display: block; }
   object-fit: contain;
 }
 
-/* Mono promo icons outside the cards (js/mono-icons.js fills them): State 1 + 2, Floating summaries.
+/* Mono promo icons outside the cards (js/mono-icons.js fills them): Dropdown Small, Floating summaries.
    White. Base style has zero specificity so each spot's own positioning wins. */
 :where(.mono-ico) { display: block; position: relative; color: #fff; }
 .mono-ico > svg { display: block; width: 100%; height: 100%; }

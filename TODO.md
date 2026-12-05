@@ -7,7 +7,7 @@
 - [x] Promo status notification
 
 ## Dropdown
-- [ ] Remove reserved space up top
+- [x] Remove reserved space up top
 - [ ] Bring up to par with floating view
 
 ## Full size
