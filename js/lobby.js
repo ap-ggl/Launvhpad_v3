@@ -200,7 +200,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     bounce?.cancel();
 
     screen.dataset.lpState = n;
-    if (n !== '2') screen.classList.remove('lp-no-reserve');   // see grantTicket
+    if (n !== '2') screen.classList.remove('lp-no-reserve');   // see trigger()
     radios.forEach(r => { r.checked = r.value === n && !r.closest('label').hidden; });
     Object.entries(stateLayers).forEach(([k, el]) => { if (el) el.inert = k !== n; });
     if (s1Hide) s1Hide.inert = n !== '1';
@@ -329,15 +329,18 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     if (!winning) runSlides();
   });
 
-  // Trigger "Grant Ticket" (prototype control):
-  //   Floating: Small shows the Super Raffles summary (Hidden opens to Small for the sequence)
-  //   Dropdown: State 2 pops in from Hidden / State 1 (or plays in place if already shown)
-  //   then winBG fades in while gold particles fly into the ticket count (Floating: from the left;
-  //   Dropdown: from both sides to the centred count), the count bounces up in scale and goes +1
-  //   (everywhere: Small summary, State 2, the card's MY TICKETS), and after a 4s hold the launchpad
-  //   goes back to the state it was opened from. In State 3 / Full the count just goes +1.
+  // Prototype "Triggers": one button per active (joined, on this game, min bet met) raffle or tournament
+  // promo, rebuilt whenever participation changes (lp:status). Each plays that promo's value going up:
+  //   Raffles: Grant Ticket, MY TICKETS +1. Tournament: Advance Position, MY POSITION one place closer to 1st.
+  //   Floating: Small shows that promo's summary (Hidden opens to Small for the sequence), then
+  //   celebrate() plays on it: the logo / icon box fades out, the card glows gold, particles fly from
+  //   there into the number inside the card, the number bounces and changes, and the box fades back in.
+  //   Dropdown: State 2 pops in from Hidden / State 1 (or plays in place if already shown) showing that
+  //   promo, winBG fades in while particles fly from both sides into the centred number, which bounces
+  //   and changes. The new value shows everywhere (Small summary, State 1, State 2, the card's stats);
+  //   after a 4s hold the launchpad goes back to the state it was opened from. In State 3 / Full the
+  //   value just changes.
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  const flFx = floatLayer?.querySelector('.fl-fx');
   const s2 = stateLayers[2], s2Fx = s2?.querySelector('.s2-fx'), s2Count = s2?.querySelector('.s2-count');
   function particles(fx, toX, toY, duration, spawn, N = 18) {
     for (let k = 0; k < N; k++) {
@@ -358,75 +361,152 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
       anim.onfinish = anim.oncancel = () => p.remove();
     }
   }
-  const fromLeft = () => ({ x0: -10 + Math.random() * 90, y0: Math.random() * 54 });            // Small: left of the count
+  const fromMark = () => ({ x0: 6 + Math.random() * 38, y0: 6 + Math.random() * 36 });           // Small: the icon box
   const fromSides = k => ({ x0: k % 2 ? 274 + Math.random() * 130 : -10 + Math.random() * 130,   // State 2: both ends
     y0: Math.random() * 56 });
-  const raffles = slides.find(s => s.dataset.card === 'promo-raffles');
-  const ticketCount = () => statCell(raffles)?.textContent.trim() ?? raffles?.querySelector('strong').textContent ?? '0';
+  // Per promo type: the stat a trigger changes and how
+  const EVENTS = {
+    raffles: { stat: 'MY TICKETS', action: 'Grant Ticket', next: v => v + 1 },
+    trophy: { stat: 'MY POSITION', action: 'Advance Position', next: v => Math.max(1, v - 1), done: v => v <= 1 },
+  };
+  const cardStat = (id, stat) => [...(document.getElementById(id)?.querySelectorAll('.stats-bar__stat') || [])]
+    .find(c => c.querySelector('span')?.textContent.trim() === stat)?.querySelector('strong');
+  const S2_PROMO = {   // State 2 background + logo per campaign
+    rb: ['assets/promo-banner-bg-2.jpg', 'assets/floating/logo-rewards-burst.svg'],
+    zgt: ['assets/promo-banner-bg-1.jpg', 'assets/floating/logo_ZGT.svg'],
+  };
+  // State 2 shows one promo's number (Figma 5908:195968 is the raffle version; the same layout serves a tournament)
   const syncS2 = () => {
     if (!s2Count) return;
-    s2Count.textContent = ticketCount();
-    s2.setAttribute('aria-label', `Open Super Raffles: ${s2Count.textContent} tickets`);
+    const card = promos().find(c => c.id === s2.dataset.card), ev = card && EVENTS[card.icon];
+    if (!ev) return;
+    s2Count.textContent = cardStat(card.id, ev.stat)?.textContent.trim() ?? '';
+    const label = card.icon === 'trophy' ? 'POSITION' : 'TICKETS';
+    s2.querySelector('.s2-label').textContent = label;
+    s2.setAttribute('aria-label', `Open ${card.name}: ${card.icon === 'trophy' ? 'position ' + s2Count.textContent : s2Count.textContent + ' tickets'}`);
+  };
+  const showS2 = card => {
+    s2.dataset.card = card.id;
+    const icon = s2.querySelector('.s2-icon');
+    if (icon.dataset.icon !== card.icon) { icon.dataset.icon = card.icon; icon.innerHTML = window.monoIcon(card.icon); }
+    const [bg, logo] = S2_PROMO[card.promo] || S2_PROMO.rb;
+    s2.querySelector('.s2-bg img').src = bg;
+    s2.querySelector('.s2-logo img').src = logo;
+    syncS2();
   };
   syncS2();
-  const bump = () => {
-    const next = String((parseInt(ticketCount(), 10) || 0) + 1);
-    raffles.querySelector('strong').textContent = next;
-    const cell = statCell(raffles);
-    if (cell) cell.textContent = next;
+  // The promo's new value, everywhere it shows
+  const advance = card => {
+    const ev = EVENTS[card.icon], cell = cardStat(card.id, ev.stat);
+    if (!cell) return;
+    const next = String(ev.next(parseInt(cell.textContent, 10) || 0));
+    cell.textContent = next;
+    slides.forEach(sl => { if (sl.dataset.card === card.id && sl.dataset.stat === ev.stat) sl.querySelector('strong').textContent = next; });
     syncS2();
-    if (slides[slideIndex] === raffles) updateLabel();
+    updateLabel();
     syncMsgs();
+    renderTriggers();   // a tournament at 1st has nowhere to go
   };
-  const grantBtn = document.getElementById('trigger-ticket');
-  async function grantTicket() {
-    if (!raffles || winning) return;
+  const FLY = 900;
+  const pop = num => num.animate([
+    { transform: 'scale(1)' },
+    { transform: 'scale(1.35)', offset: 0.4 },
+    { transform: 'scale(0.95)', offset: 0.75 },
+    { transform: 'scale(1)' },
+  ], { duration: 450, easing: 'ease-out' });
+  // A summary card's value going up (the basis for every such event): the logo / icon box fades out,
+  // particles fly from where it was into the value, inside the card; the value bounces and update()
+  // changes it at the top of the bounce; then the box fades back in.
+  async function celebrate(slide, update) {
+    if (reduceMotion.matches) { update(); return; }
+    const num = slide.querySelector('.fl-open__info strong');
+    const target = num.offsetWidth ? num : slide.querySelector('.fl-open__info');
+    slide.classList.add('is-collecting');
+    const fx = document.createElement('span');
+    fx.className = 'fl-slide__fx';
+    fx.setAttribute('aria-hidden', 'true');
+    slide.append(fx);
+    await wait(250);   // box faded out
+    const r = target.getBoundingClientRect(), box = fx.getBoundingClientRect();
+    const scale = box.width / fx.offsetWidth || 1;   // the phone screen may be scaled
+    particles(fx, (r.left + r.width / 2 - box.left) / scale, (r.top + r.height / 2 - box.top) / scale, FLY, fromMark, 18);
+    await wait(FLY * 1.25);
+    pop(num);
+    await wait(180);   // value changes at the top of the bounce
+    update();
+    await wait(600);
+    fx.remove();
+    slide.classList.remove('is-collecting');
+  }
+  async function trigger(card) {
+    const slide = slides.find(sl => sl.dataset.card === card.id);
+    if (winning) return;
     const st = screen.dataset.lpState, floating = lpType() === 'floating';
-    if (st === '3') { bump(); return; }
+    if (st === '3' || (floating && !slide)) { advance(card); return; }
     winning = true;
-    if (grantBtn) grantBtn.disabled = true;   // greyed out until the sequence (incl. the 4s hold) ends
-    let shownState, restore = null, layer, fx, num, spawn, N;
+    renderTriggers();   // greyed out until the sequence (incl. the 4s hold) ends
+    const update = () => advance(card);
+    let shownState, restore = null;
     if (floating) {
       clearTimeout(slideTimer); slideTimer = null;
-      const target = slides.indexOf(raffles);
+      const target = slides.indexOf(slide);
       const needsRoll = slideIndex !== target;
       if (needsRoll) showSlide(target);
       if (st === 'hidden') { restore = 'hidden'; setState('small'); }
       await wait(restore ? BOUNCE_MS + 250 : needsRoll ? MOVE_MS + 50 : 0);   // Small open, summary in place
-      shownState = 'small'; layer = floatLayer; fx = flFx; num = raffles.querySelector('strong'); spawn = fromLeft; N = 18;
+      shownState = 'small';
+      await celebrate(slide, update);
     } else {
       // From Hidden the reserved space stays removed (no game resize for a short pop-in)
       if (st === '0') screen.classList.add('lp-no-reserve');
+      showS2(card);
       if (st !== '2') { restore = st; setState('2'); await wait(BOUNCE_MS + 250); }   // State 2 open
-      shownState = '2'; layer = s2; fx = s2Fx; num = s2Count; spawn = fromSides; N = 24;
+      shownState = '2';
+      s2.classList.add('is-winning');   // winBG fades in
+      if (!reduceMotion.matches) {
+        const r = s2Count.getBoundingClientRect(), box = s2Fx.getBoundingClientRect();
+        const scale = box.width / s2Fx.offsetWidth || 1;   // the phone screen may be scaled
+        particles(s2Fx, (r.left + r.width / 2 - box.left) / scale, (r.top + r.height / 2 - box.top) / scale, FLY, fromSides, 24);
+        await wait(FLY * 1.25);
+        pop(s2Count);
+        await wait(180);   // number changes at the top of the bounce
+      }
+      update();
+      await wait(800);
+      s2.classList.remove('is-winning');
     }
-
-    layer.classList.add('is-winning');   // winBG fades in
-    const FLY = 900;
-    if (!reduceMotion.matches) {
-      const r = num.getBoundingClientRect(), box = fx.getBoundingClientRect();
-      const scale = box.width / fx.offsetWidth || 1;   // the phone screen may be scaled
-      particles(fx, (r.left + r.width / 2 - box.left) / scale, (r.top + r.height / 2 - box.top) / scale, FLY, spawn, N);
-      await wait(FLY * 1.25);
-      num.animate([
-        { transform: 'scale(1)' },
-        { transform: 'scale(1.35)', offset: 0.4 },
-        { transform: 'scale(0.95)', offset: 0.75 },
-        { transform: 'scale(1)' },
-      ], { duration: 450, easing: 'ease-out' });
-      await wait(180);   // count changes at the top of the bounce
-    }
-    bump();
-    await wait(800);
-    layer.classList.remove('is-winning');
 
     await wait(4000);
     winning = false;
-    if (grantBtn) grantBtn.disabled = false;
+    renderTriggers();
     if (restore && screen.dataset.lpState === shownState) setState(restore);
     else if (floating) runSlides();
   }
-  grantBtn?.addEventListener('click', grantTicket);
+  // The trigger list: active raffles and tournaments only (status from lp:status, min bet included)
+  const triggerList = document.getElementById('trigger-list');
+  const statusOf = new Map(promos().map(c => [c.id, window.promoCards.resolveStatus(c, true)]));
+  function renderTriggers() {
+    if (!triggerList) return;
+    triggerList.querySelectorAll(':scope > :not(legend)').forEach(el => el.remove());
+    const active = promos().filter(c => EVENTS[c.icon] && statusOf.get(c.id) === 'active');
+    if (!active.length) {
+      triggerList.insertAdjacentHTML('beforeend', '<p class="proto-empty">No active raffles or tournaments</p>');
+      return;
+    }
+    active.forEach(card => {
+      const ev = EVENTS[card.icon];
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'proto-toggle proto-action proto-trigger';
+      b.dataset.closesMenu = '';
+      b.innerHTML = `<span class="proto-trigger__promo">${card.title}</span><span>${ev.action}</span>`;   // title as on the card
+      b.disabled = winning || !!ev.done?.(parseInt(cardStat(card.id, ev.stat)?.textContent, 10) || 0);
+      b.addEventListener('click', () => trigger(card));
+      triggerList.append(b);
+    });
+  }
+  document.addEventListener('lp:status', ({ detail: { card, status } }) => { statusOf.set(card.id, status); renderTriggers(); });
+  renderTriggers();
   if (slides.length) {
     showSlide(slides.indexOf(rotation()[0]));
     new MutationObserver(() => {
@@ -442,7 +522,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     setState('3');
   });
   // In-screen navigation: tapping the State 1 strip opens State 3 on the shown message's card; the State 2 banner
-  // opens it on the Raffles card (it shows the raffle tickets); the ✕ in State 3 collapses to State 1.
+  // opens it on the card it shows (data-card, set by the last trigger; Raffles by default); the ✕ in State 3 collapses to State 1.
   stateLayers[1]?.addEventListener('click', () => {
     const card = msgs[msgIndex]?.dataset.card;
     if (card) document.dispatchEvent(new CustomEvent('lp:show-card', { detail: card }));
@@ -452,7 +532,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   s1Hide?.addEventListener('click', () => setState('0'));
   stateLayers[0]?.addEventListener('click', () => setState('1'));
   stateLayers[2]?.addEventListener('click', () => {
-    document.dispatchEvent(new CustomEvent('lp:show-card', { detail: 'promo-raffles' }));
+    document.dispatchEvent(new CustomEvent('lp:show-card', { detail: stateLayers[2].dataset.card }));
     setState('3');
   });
 
@@ -963,9 +1043,9 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     btn.setAttribute('aria-expanded', String(open));
   }
   // Triggers close the drawer at once so their animation on the phone screen can be watched
-  menu?.querySelectorAll('[data-closes-menu]').forEach(el => el.addEventListener('click', () => {
-    if (menu.classList.contains('is-open')) setMenu(false, true);
-  }));
+  menu?.addEventListener('click', e => {   // delegated: the trigger buttons are rebuilt
+    if (e.target.closest('[data-closes-menu]') && menu.classList.contains('is-open')) setMenu(false, true);
+  });
   btn?.addEventListener('click', e => { e.stopPropagation(); setMenu(!menu.classList.contains('is-open')); });
   document.addEventListener('click', e => {
     if (menu?.classList.contains('is-open') && !menu.contains(e.target)) setMenu(false);

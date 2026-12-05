@@ -4,7 +4,7 @@
 - [ ] End time nearing (long)
 - [ ] End time nearing (last 60s)
 - [ ] Text notification
-- [ ] Promo status notification
+- [x] Promo status notification
 
 ## Dropdown
 - [ ] Remove reserved space up top

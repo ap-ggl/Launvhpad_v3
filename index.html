@@ -70,12 +70,12 @@
 
         <!-- State 2 (Figma Launchpad_Stage2 5908:195968, 394×62): raffle tickets banner. Pops in for the
              "Grant Ticket" trigger (js/lobby.js grantTicket); tap → State 3 on the Raffles card. -->
-        <button class="overlay__s2" type="button" aria-label="Open Super Raffles" data-node-id="5908:195968">
+        <button class="overlay__s2" type="button" aria-label="Open Super Raffles" data-card="promo-raffles" data-node-id="5908:195968">
           <span class="s2-bg" aria-hidden="true"><img src="assets/promo-banner-bg-2.jpg" alt=""></span>
           <span class="s2-win" aria-hidden="true" data-node-id="7188:52450"></span>
           <span class="s2-row" aria-hidden="true">
             <span class="s2-logo" data-node-id="7188:52398"><img src="assets/floating/logo-rewards-burst.svg" alt=""></span>
-            <span class="s2-info" data-node-id="7188:52452"><strong class="s2-count"></strong><span>TICKETS</span></span>
+            <span class="s2-info" data-node-id="7188:52452"><strong class="s2-count"></strong><span class="s2-label">TICKETS</span></span>
             <span class="s2-icon mono-ico" data-icon="raffles" data-node-id="5908:195984"></span>
           </span>
           <span class="s2-fx" aria-hidden="true"></span>
@@ -116,8 +116,6 @@
         <!-- Floating type, Small + Hidden (Figma "LauchpadCards_Compact_Side" 7307:53119; Hidden 7181:19564).
              Chevron toggles Small ↔ Hidden; the rest of Small opens Full (State 3). -->
         <div class="overlay__fl" data-node-id="7307:53119">
-          <!-- Win glow, faded in by the "Grant Ticket" trigger (Figma winBG 7188:52199) -->
-          <span class="fl-win" aria-hidden="true" data-node-id="7188:52199"></span>
           <button class="fl-toggle" type="button" aria-label="Hide launchpad" aria-expanded="true" data-node-id="7307:53120">
             <img class="fl-toggle__chevron" src="assets/floating/chevron.svg" width="20" height="20" alt="">
             <img class="fl-toggle__divider" src="assets/floating/divider.svg" width="5" height="51" alt="">
@@ -162,8 +160,6 @@
               </span>
             </span>
           </button>
-          <!-- Particles for the "Grant Ticket" trigger (added and removed by js/lobby.js) -->
-          <span class="fl-fx" aria-hidden="true"></span>
         </div>
 
         <!-- State 3: full promo content, sized to the game area so it doesn't reflow while the overlay resizes -->
@@ -223,9 +219,9 @@
       <label class="proto-radio" data-type="floating"><input type="radio" name="lp-state" value="3"> Full</label>
     </fieldset>
 
-    <fieldset class="proto-radios">
+    <!-- One trigger per active raffle / tournament promo (built by js/lobby.js, follows participation) -->
+    <fieldset class="proto-radios" id="trigger-list">
       <legend class="proto-controls__label">Triggers</legend>
-      <button class="proto-toggle proto-action" type="button" id="trigger-ticket" data-closes-menu>Grant Ticket</button>
     </fieldset>
   </aside>
 
