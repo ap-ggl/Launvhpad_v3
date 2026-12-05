@@ -621,7 +621,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     const el = document.getElementById(card.id);
     if (!el) return;
     el.querySelector('.promo-status-row').innerHTML = api.promoStatus(card, minBetMet);
-    el.querySelector('.stats-bar__icon')?.classList.toggle('static-ico--ended', card.participation === 'ended');
+    el.querySelector('.stats-bar__icon')?.classList.toggle('stats-bar__icon--ended', card.participation === 'ended');
   };
   const set = (card, value) => {
     card.participation = value;

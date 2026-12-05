@@ -28,14 +28,15 @@ HTML test page (prototype) of an in-game lobby for slot games, built from a Figm
 index.html            # lobby page
 icons-animation.html  # user-supplied reference for the icon art + animations (not part of the lobby)
 css/                  # styles (tokens.css for Figma variables, then component styles)
-js/                   # promo cards: mock data + component functions (cards.js), lobby behaviour (lobby.js), icon art (tab-icons.js + tab-icons-svg.js)
+js/                   # promo cards: mock data + component functions (cards.js), lobby behaviour (lobby.js), promo icons (mono-icons.js)
 assets/               # images/icons exported from Figma
 ```
 Adjust as the project grows, and update this section when it changes.
 
 ## Icons
-- Artwork comes from `icons-animation.html`; icons not in it have a source in `assets/icons/anim-src/` (Free Games; Trophy from Figma Components "Icon_Trophy" 2750:5250, which replaced the medal everywhere). `js/tab-icons-svg.js` is generated from both — ids became `data-part`, `UID-` ids are made unique per instance, colours became `--ico-*` custom properties with the original colour as fallback. Regenerate it rather than hand-editing.
-- `js/tab-icons.js` fills every `.static-ico[data-icon]` with the art (no animation). The ended raffle uses greys (`.static-ico--ended`). The animated tab bar icons, the Tabs full view and the operator themes were removed on the `launchpad-cards` branch (still on `main`).
+- All promo icons are the single-colour "Category Icons - Mono" components (Figma Components page, section 7307:52454: Icon_Raffles_Mono, Icon_Trophy_Mono, Icon_PrizeDrop_Mono), stored as paths in `js/mono-icons.js` with `currentColor` fill. Re-export from Figma to update.
+- Cards build theirs with `monoIcon()` (stats bar: gold `--accent-1-mid`). Everywhere else (State 1, State 2, Floating summaries) a `<span class="mono-ico" data-icon="raffles|trophy|box">` is filled on load and shown white. An ended promo is grey (`--gray-mid`; `.stats-bar__icon--ended` / `.mono-ico--ended`).
+- The old full-colour art (`icons-animation.html`, `assets/icons/anim-src/`) is no longer used by the lobby; its generated `js/tab-icons*.js` were removed (still on `main`).
 
 ## Lobby conventions
 - Game data (titles, thumbnails, tags, RTP, etc.) is mocked in local JSON. Do not call real game or backend services.

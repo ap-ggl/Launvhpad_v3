@@ -1515,10 +1515,11 @@ img { display: block; }
   object-fit: contain;
 }
 
-/* Static icons (js/tab-icons.js fills them with the tab icon art): State 1 + 2.
-   Base style has zero specificity so each spot's own positioning (absolute in State 1 / 2) wins. */
-:where(.static-ico) { display: block; position: relative; }
-.static-ico > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* Mono promo icons outside the cards (js/mono-icons.js fills them): State 1 + 2, Floating summaries.
+   White; an ended promo is grey. Base style has zero specificity so each spot's own positioning wins. */
+:where(.mono-ico) { display: block; position: relative; color: #fff; }
+.mono-ico > svg { display: block; width: 100%; height: 100%; }
+.mono-ico.mono-ico--ended { color: var(--gray-mid); }
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -1566,7 +1567,10 @@ img { display: block; }
   display: flex;
   justify-content: center;
 }
-.stats-bar__icon { flex: none; width: 40px; height: 40px; margin: 0 -0.5px; }
+/* Mono promo icon: 31px in a 39×40 slot (Figma 7247:81505), gold; ended campaigns grey */
+.stats-bar__icon { flex: none; width: 39px; height: 40px; padding: 4px; color: var(--accent-1-mid); }
+.stats-bar__icon > svg { display: block; width: 31px; height: 31px; margin-inline: auto; }
+.stats-bar__icon--ended { color: var(--gray-mid); }
 .stats-bar__stats {
   flex: 1 0 0;
   min-width: 146.7px;
@@ -1737,19 +1741,6 @@ img { display: block; }
 .info-handle:hover { filter: brightness(1.2); }
 .info-handle img { width: 26px; height: 26px; opacity: 0.75; }
 .info-handle.is-open img { opacity: 1; }
-
-/* Static icon colours: each --ico-* falls back to the reference artwork's colour. The ended raffle
-   uses the expired-campaign greys. */
-.static-ico.static-ico--ended {
-  --ico-blue: #a4a4a4;
-  --ico-blue-mid: #808080;
-  --ico-blue-light: #d9d9d9;
-  --ico-blue-deep: #6e6e6e;
-  --ico-gold: #b4b4b4;
-  --ico-gold-dark: #838383;
-  --ico-gold-light: #d9d9d9;
-  --ico-paper: #ededed;
-}
 
 /* ---------- Full view: card stack (Figma "LaunchpadCards_FullSize" 7247:81470) ----------
    The promo cards form an endless deck. The top card is the full 386px width and 16px shorter
