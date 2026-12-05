@@ -259,7 +259,9 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     if (r.includes(s)) return r[(r.indexOf(s) + 1) % r.length];
     return slides.slice(slides.indexOf(s) + 1).find(x => r.includes(x)) ?? r[0];
   };
-  const SLIDE_MS = 7000, LOGO_MS = 3000, MOVE_MS = 500;   // 3s logo, 1s fade (css), 3s icon; 0.5s slide (css)
+  // Per summary: 3s logo, 1s fade (css), 3s icon. Ended promos only 4s: 1.5s logo, 1s fade, 1.5s icon.
+  const SLIDE_MS = 7000, LOGO_MS = 3000, ENDED_MS = 4000, ENDED_LOGO_MS = 1500, MOVE_MS = 500;   // 0.5s slide (css)
+  const ended = s => s.classList.contains('is-ended');
   let slideIndex = 0, slideTimer = null, logoTimer = null, winning = false;
   const without = (el, cls, fn) => { el.classList.add(cls); fn(); void el.offsetWidth; el.classList.remove(cls); };
   // Logo back on without the fade (for cards out of sight, so each arrives showing its logo)
@@ -267,7 +269,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   const updateLabel = () => {
     const s = slides[slideIndex];
     if (s === joinSlide) { flOpen.setAttribute('aria-label', 'Join more promotions'); return; }
-    const info = s.classList.contains('is-lowbet') ? `increase bet to ${s.dataset.minBet}`
+    const info = ended(s) ? 'ended' : s.classList.contains('is-lowbet') ? `increase bet to ${s.dataset.minBet}`
       : `${s.querySelector('strong').textContent} ${s.querySelector('.fl-open__info span').textContent}`;
     flOpen.setAttribute('aria-label', `Open ${s.dataset.name}: ${info.toLowerCase()}`);
   };
@@ -288,24 +290,34 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     if (next && next !== top) { next.dataset.pos = '1'; logoNow(next); }
     // Campaign logo first, then it fades into the promo icon
     clearTimeout(logoTimer);
-    logoTimer = setTimeout(() => top.classList.remove('is-logo'), LOGO_MS);
+    logoTimer = setTimeout(() => top.classList.remove('is-logo'), ended(top) ? ENDED_LOGO_MS : LOGO_MS);
     updateLabel();
   };
   const runSlides = () => {
-    clearInterval(slideTimer); slideTimer = null;
+    clearTimeout(slideTimer); slideTimer = null;
     if (screen.dataset.lpState === 'small' && rotation().length > 1 && !winning) {
-      slideTimer = setInterval(() => showSlide(slides.indexOf(nextAfter(slides[slideIndex]))), SLIDE_MS);
+      slideTimer = setTimeout(() => {
+        showSlide(slides.indexOf(nextAfter(slides[slideIndex])));
+        runSlides();
+      }, ended(slides[slideIndex]) ? ENDED_MS : SLIDE_MS);
     }
   };
-  // Participation / min bet changed (promo participation panel, Join on a card): LowBet summaries go red
-  // ("Increase bet to …"); the rotation follows who's joined — if the shown card left it, the next slides in
+  // A summary's look from its promo's status: LowBet (red, "Increase bet to …") or Ended (grey, "ENDED")
+  const applyStatus = (s, card, status) => {
+    s.dataset.minBet = card.minBet;
+    s.querySelector('.fl-open__lowbet').innerHTML = `INCREASE BET TO<br>${card.minBet}`;
+    s.classList.toggle('is-lowbet', status === 'lowbet');
+    s.classList.toggle('is-ended', status === 'ended');
+  };
+  slides.forEach(s => {
+    const card = promos().find(c => c.id === s.dataset.card);
+    if (card) applyStatus(s, card, window.promoCards.resolveStatus(card, true));
+  });
+  // Participation / min bet changed (promo participation panel, Join on a card): summaries follow the
+  // status (applyStatus); the rotation follows who's joined — if the shown card left it, the next slides in
   document.addEventListener('lp:status', ({ detail: { card, status } }) => {
     const s = slides.find(sl => sl.dataset.card === card.id);
-    if (s) {
-      s.dataset.minBet = card.minBet;
-      s.querySelector('.fl-open__lowbet').innerHTML = `INCREASE BET TO<br>${card.minBet}`;
-      s.classList.toggle('is-lowbet', status === 'lowbet');
-    }
+    if (s) applyStatus(s, card, status);
     const top = slides[slideIndex];
     if (!rotation().includes(top)) showSlide(slides.indexOf(nextAfter(top)));
     else {
@@ -375,7 +387,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     if (grantBtn) grantBtn.disabled = true;   // greyed out until the sequence (incl. the 4s hold) ends
     let shownState, restore = null, layer, fx, num, spawn, N;
     if (floating) {
-      clearInterval(slideTimer); slideTimer = null;
+      clearTimeout(slideTimer); slideTimer = null;
       const target = slides.indexOf(raffles);
       const needsRoll = slideIndex !== target;
       if (needsRoll) showSlide(target);
@@ -686,7 +698,6 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     const el = document.getElementById(card.id);
     if (!el) return;
     el.querySelector('.promo-status-row').innerHTML = api.promoStatus(card, minBetMet);
-    el.querySelector('.stats-bar__icon')?.classList.toggle('stats-bar__icon--ended', card.participation === 'ended');
     // Let the launchpad summaries follow (Floating Small: LowBet card)
     document.dispatchEvent(new CustomEvent('lp:status', { detail: { card, status: api.resolveStatus(card, minBetMet) } }));
   };

@@ -104,7 +104,7 @@
   const statsBar = card => `
     <div class="stats-bar" data-node-id="7247:81484">
       <div class="stats-bar__time">${countdown(card.countdown)}</div>
-      <span class="stats-bar__icon${card.participation === 'ended' ? ' stats-bar__icon--ended' : ''}" aria-hidden="true">${window.monoIcon(card.icon)}</span>
+      <span class="stats-bar__icon" aria-hidden="true">${window.monoIcon(card.icon)}</span>
       <div class="stats-bar__stats">${card.stats.map(s =>
         `<div class="stats-bar__stat"><span>${s.label}</span><strong>${s.value}</strong></div>`).join('')}</div>
     </div>`;

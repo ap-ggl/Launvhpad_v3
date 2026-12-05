@@ -886,6 +886,11 @@ img { display: block; }
 .fl-open__info .fl-open__lowbet { display: none; line-height: 1; white-space: normal; }
 .fl-slide.is-lowbet .fl-open__info > * { display: none; }
 .fl-slide.is-lowbet .fl-open__info > .fl-open__lowbet { display: block; }
+/* Ended promo (Figma 7319:75953): grey stroke, "ENDED" instead of the number; shown 4s, not 7 (js) */
+.fl-slide.is-ended { box-shadow: inset 0 0 0 1px var(--gray-mid), 0 0 4px rgba(0, 0, 0, 0.25); }
+.fl-open__info .fl-open__ended { display: none; }
+.fl-slide.is-ended .fl-open__info > * { display: none; }
+.fl-slide.is-ended .fl-open__info > .fl-open__ended { display: block; }
 /* Promos not joined yet don't get summaries; one "Join more promotions" card comes after the rest
    (Figma 7319:75781): a normal summary card holding a green box. Like any card's content the box only
    shows once the card is on top, so nothing green sits under the translucent card in front. */
@@ -1552,10 +1557,9 @@ img { display: block; }
 }
 
 /* Mono promo icons outside the cards (js/mono-icons.js fills them): State 1 + 2, Floating summaries.
-   White; an ended promo is grey. Base style has zero specificity so each spot's own positioning wins. */
+   White. Base style has zero specificity so each spot's own positioning wins. */
 :where(.mono-ico) { display: block; position: relative; color: #fff; }
 .mono-ico > svg { display: block; width: 100%; height: 100%; }
-.mono-ico.mono-ico--ended { color: var(--gray-mid); }
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -1603,12 +1607,11 @@ img { display: block; }
   display: flex;
   justify-content: center;
 }
-/* Mono promo icon: 31px, gold; ended campaigns grey. Figma's slot is 39×40 (7247:81505); here it is 40 wide
+/* Mono promo icon: 31px, gold. Figma's slot is 39×40 (7247:81505); here it is 40 wide
    (1px more right padding) so the two flexible columns beside it get whole pixels — a 39px slot put the
    icon on a half pixel, and it visibly snapped when a card's transition ended. */
 .stats-bar__icon { flex: none; width: 40px; height: 40px; padding: 4px 5px 4px 4px; color: var(--accent-1-mid); }
 .stats-bar__icon > svg { display: block; width: 31px; height: 31px; }
-.stats-bar__icon--ended { color: var(--gray-mid); }
 .stats-bar__stats {
   flex: 1 0 0;
   min-width: 146.7px;
