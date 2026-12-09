@@ -22,7 +22,9 @@
   };
 
   // Participation (set per card; changed from the "Promo Participation" prototype panel, js/lobby.js):
-  //   'not-joined' | 'joined' | 'ended' | 'not-available' (joined, but not on this game)
+  //   'not-joined' | 'joined' | 'not-available' (joined, but not on this game)
+  // Progress is separate: `ended` (true once the time is up, or from the panel's End button) and the
+  // time left, which starts from `countdown` and ticks down on one clock (js/lobby.js promoParticipation).
 
   // Countdowns start from these values and tick down (js/lobby.js)
   const RUNNING = { d: '00', h: '01', m: '25', s: '36', label: 'Ends: 01.12.30 23:59' };
@@ -68,9 +70,9 @@
       ],
     },
     {
-      // Concluded campaign (not in Figma): zeroed timer, greyed icon, only Swap Tickets + Rules
+      // Concluded campaign (not in Figma): joined, ended, zeroed timer, only Swap Tickets + Rules
       id: 'promo-raffles-ended', name: 'Super Raffles (ended)', title: 'Zero Gravity Thrillzz - Super Raffles',
-      promo: 'zgt', icon: 'raffles', participation: 'ended',
+      promo: 'zgt', icon: 'raffles', participation: 'joined', ended: true,
       countdown: { d: '00', h: '00', m: '00', s: '00', label: 'Ended: 01.12.25 23:59' },
       stats: [{ label: 'MY TICKETS', value: '3' }],
       attraction: { label: 'Top Prize', value: '€10,000.00' }, minBet: '€0.20', cta: 'Swap Tickets for Prizes',
@@ -112,7 +114,7 @@
   // Which status a card shows, in order: Ended wins; not joined → Join button; joined → Not Available
   // (not on this game), else Low Bet (minimum bet not met), else Active.
   const resolveStatus = (card, minBetMet) =>
-    card.participation === 'ended' ? 'ended'
+    card.ended ? 'ended'
       : card.participation === 'not-joined' ? 'join'
         : card.participation === 'not-available' ? 'unsupported'
           : !minBetMet ? 'lowbet'

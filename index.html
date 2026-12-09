@@ -83,6 +83,7 @@
                   <span class="fl-open__icon mono-ico" data-icon="raffles"></span>
                 </span>
                 <span class="fl-open__info"><strong></strong><span>TICKETS</span><span class="fl-open__lowbet"></span><span class="fl-open__ended">ENDED</span></span>
+                <span class="fl-open__timer"><strong></strong><span>SEC</span></span>
               </span>
               <span class="fl-slide" data-card="promo-tournament" data-stat="MY POSITION" data-promo="rb" data-name="Tournament">
                 <span class="fl-open__name"></span>
@@ -91,6 +92,7 @@
                   <span class="fl-open__icon mono-ico" data-icon="trophy"></span>
                 </span>
                 <span class="fl-open__info"><strong></strong><span>POSITION</span><span class="fl-open__lowbet"></span><span class="fl-open__ended">ENDED</span></span>
+                <span class="fl-open__timer"><strong></strong><span>SEC</span></span>
               </span>
               <span class="fl-slide" data-card="promo-prizedrops" data-stat="PRIZES LEFT" data-promo="rb" data-name="Prize Drops">
                 <span class="fl-open__name"></span>
@@ -99,6 +101,7 @@
                   <span class="fl-open__icon mono-ico" data-icon="box"></span>
                 </span>
                 <span class="fl-open__info"><strong></strong><span>PRIZES</span><span class="fl-open__lowbet"></span><span class="fl-open__ended">ENDED</span></span>
+                <span class="fl-open__timer"><strong></strong><span>SEC</span></span>
               </span>
               <span class="fl-slide" data-card="promo-raffles-ended" data-stat="MY TICKETS" data-promo="zgt" data-name="Zero Gravity Thrillzz Super Raffles">
                 <span class="fl-open__name"></span>
@@ -107,6 +110,7 @@
                   <span class="fl-open__icon mono-ico" data-icon="raffles"></span>
                 </span>
                 <span class="fl-open__info"><strong></strong><span>TICKETS</span><span class="fl-open__lowbet"></span><span class="fl-open__ended">ENDED</span></span>
+                <span class="fl-open__timer"><strong></strong><span>SEC</span></span>
               </span>
               <span class="fl-slide fl-slide--join" data-name="Join more promotions" data-node-id="7319:75781">
                 <span class="fl-open__join">JOIN MORE <br>PROMOTIONS</span>
@@ -180,8 +184,9 @@
       <legend class="proto-controls__label">Game</legend>
     </fieldset>
 
-    <!-- Each promotion's participation (rows built by js/lobby.js promoParticipation) + the minimum bet
-         switch, in a modal dialog centred on the page (Esc, ✕ or a click outside closes it) -->
+    <!-- Each promotion's participation + progress (60s / 1hr left, End, Reset; rows built by js/lobby.js
+         promoParticipation) + the minimum bet switch, in a modal dialog centred on the page (Esc, ✕ or a
+         click outside closes it) -->
     <div class="proto-radios">
       <p class="proto-controls__label">Promo Participation</p>
       <button class="proto-toggle" type="button" id="participation-btn" aria-haspopup="dialog" aria-controls="participation">
@@ -196,7 +201,7 @@
             </button>
           </div>
           <table class="participation__table">
-            <thead><tr><th scope="col">Promotion</th><th scope="col">Status</th></tr></thead>
+            <thead><tr><th scope="col">Promotion</th><th scope="col">Status</th><th scope="col">Progress</th></tr></thead>
             <tbody id="participation-rows"></tbody>
           </table>
           <button class="proto-toggle" type="button" id="toggle-minbet" aria-pressed="true">

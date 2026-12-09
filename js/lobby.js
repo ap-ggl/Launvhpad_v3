@@ -1,22 +1,3 @@
-// Countdowns: each ticks down from the value shown in the Figma frame (00:01:25:36 = d:h:m:s)
-document.querySelectorAll('.countdown').forEach(function countdown(root) {
-  const el = unit => root.querySelector(`[data-unit="${unit}"]`);
-  const parts = { d: el('d'), h: el('h'), m: el('m'), s: el('s') };
-  let remaining =
-    +parts.d.textContent * 86400 + +parts.h.textContent * 3600 +
-    +parts.m.textContent * 60 + +parts.s.textContent;
-  const pad = n => String(n).padStart(2, '0');
-
-  setInterval(() => {
-    if (remaining <= 0) return;
-    remaining -= 1;
-    parts.d.textContent = pad(Math.floor(remaining / 86400));
-    parts.h.textContent = pad(Math.floor(remaining / 3600) % 24);
-    parts.m.textContent = pad(Math.floor(remaining / 60) % 60);
-    parts.s.textContent = pad(remaining % 60);
-  }, 1000);
-});
-
 // Promo card accordion (every card with sections): panels are [Main, section 1..4]; handle i
 // sits between panel i and panel i+1 and controls panel i+1. Exactly one panel is open;
 // closing a section reopens Main. Deep link the Raffles card with ?open=swap|prizes|games|rules.
@@ -295,7 +276,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     const name = s.querySelector('.fl-open__name');
     if (name) name.textContent = promos().find(c => c.id === s.dataset.card)?.title ?? '';
   });
-  const notJoined = () => promos().filter(c => c.participation === 'not-joined');
+  const notJoined = () => promos().filter(c => c.participation === 'not-joined' && !c.ended);   // ended ones can't be joined
   const rotation = () => {
     const r = slides.filter(s => s !== joinSlide && promos().find(c => c.id === s.dataset.card)?.participation !== 'not-joined');
     if (joinSlide && notJoined().length) r.push(joinSlide);
@@ -319,7 +300,8 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     if (s === joinSlide) { flOpen.setAttribute('aria-label', 'Join more promotions'); return; }
     const info = ended(s) ? 'ended' : s.classList.contains('is-lowbet') ? `increase bet to ${s.dataset.minBet}`
       : `${s.querySelector('strong').textContent} ${s.querySelector('.fl-open__info span').textContent}`;
-    flOpen.setAttribute('aria-label', `Open ${s.dataset.name}: ${info.toLowerCase()}`);
+    const left = urgent(s) ? `, ${s.querySelector('.fl-open__timer strong').textContent} seconds left` : '';
+    flOpen.setAttribute('aria-label', `Open ${s.dataset.name}: ${info.toLowerCase()}${left}`);
   };
   const showSlide = i => {
     const prev = slides[slideIndex], top = slides[i], next = nextAfter(top);
@@ -340,16 +322,53 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     clearTimeout(logoTimer);
     logoTimer = setTimeout(() => top.classList.remove('is-logo'), ended(top) ? ENDED_LOGO_MS : LOGO_MS);
     updateLabel();
+    pillTimer();
   };
   const runSlides = () => {
     clearTimeout(slideTimer); slideTimer = null;
-    if (screen.dataset.lpState === 'small' && rotation().length > 1 && !winning) {
+    if (screen.dataset.lpState === 'small' && rotation().length > 1 && !winning && !urgent(slides[slideIndex])) {
       slideTimer = setTimeout(() => {
         showSlide(slides.indexOf(nextAfter(slides[slideIndex])));
         runSlides();
       }, ended(slides[slideIndex]) ? ENDED_MS : SLIDE_MS);
     }
   };
+  // Last 60s of a promo (lp:tick, card.remaining from the promo clock): its summary gets the timer box
+  // (.is-timer: seconds left; Figma 7341:76575 for Floating) and the rotation holds on it until the promo
+  // ends, when its Ended summary shows for its 4s as usual. Floating's card and pill widen for the box
+  // (.overlay.has-timer → --extra in css) while that card is on top; the pill's resize bounces like any
+  // launchpad resize. Dropdown's strip has room: the box sits at its right end instead.
+  const URGENT_S = 60;
+  const urgent = s => !!s?.classList.contains('is-timer');
+  function pillTimer() {
+    const on = urgent(slides[slideIndex]);
+    if (!overlay || overlay.classList.contains('has-timer') === on) return;
+    const animate = lpType() === 'floating' && screen.dataset.lpState === 'small' && !swap && !bounce
+      && screen.classList.contains('is-ready') && !reduceMotion.matches;
+    const from = animate ? readGeometry() : null;
+    overlay.classList.toggle('has-timer', on);
+    if (animate) animateGeometry(from, readGeometry());
+  }
+  document.addEventListener('lp:tick', ({ detail: { card } }) => {
+    const s = slides.find(x => x.dataset.card === card.id);
+    if (!s) return;
+    const on = !card.ended && card.remaining > 0 && card.remaining <= URGENT_S;
+    s.querySelector('.fl-open__timer strong').textContent = on ? card.remaining : '';
+    if (urgent(s) !== on) {
+      s.classList.toggle('is-timer', on);
+      pillTimer();
+      if (!winning) runSlides();   // hold on it / move on once it's over
+    }
+    if (s === slides[slideIndex]) updateLabel();
+  });
+  // Progress → 60s (promo participation panel): Small, showing that promo's summary with its timer
+  // (if the player has a summary for it; otherwise just Small)
+  document.addEventListener('lp:spotlight', ({ detail: id }) => {
+    const s = slides.find(x => x.dataset.card === id);
+    if (targetState() !== 'small') setState('small');
+    if (s && rotation().includes(s) && slides[slideIndex] !== s) showSlide(slides.indexOf(s));
+    if (!winning) runSlides();
+  });
   // A summary's look from its promo's status: LowBet (red, "Increase bet to …") or Ended (grey, "ENDED")
   const applyStatus = (s, card, status) => {
     s.dataset.minBet = card.minBet;
@@ -730,10 +749,11 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   select(new URLSearchParams(location.search).get('game'));
 })();
 
-// Promo participation (right-hand prototype panel). "Set participation" opens a table with one
-// dropdown per promotion (Not Joined / Joined / Ended / Not Available) and the "Minimum Bet Size met"
-// switch. Each change re-renders that card's status slot (js/cards.js promoStatus picks the Join button
-// or a status variant); tapping Join on a card sets it to Joined.
+// Promo participation (right-hand prototype panel). "Set participation" opens a table with, per promotion,
+// a Status dropdown (Not Joined / Joined / Not Available) and Progress buttons (60s / 1hr left, End,
+// Reset), plus the "Minimum Bet Size met" switch. Each change re-renders that card's status slot
+// (js/cards.js promoStatus picks the Join button or a status variant); tapping Join on a card sets it to
+// Joined. Also the promo clock: every card's time left ticks down here.
 (function promoParticipation() {
   const api = window.promoCards;
   const rows = document.getElementById('participation-rows');
@@ -741,7 +761,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   const openBtn = document.getElementById('participation-btn');
   const minBetBtn = document.getElementById('toggle-minbet');
   if (!api || !rows) return;
-  const OPTIONS = [['not-joined', 'Not Joined'], ['joined', 'Joined'], ['ended', 'Ended'], ['not-available', 'Not Available']];
+  const OPTIONS = [['not-joined', 'Not Joined'], ['joined', 'Joined'], ['not-available', 'Not Available']];
   let minBetMet = true;
 
   const render = card => {
@@ -757,16 +777,74 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     render(card);
   };
 
+  // Progress: each promo's time left (card.remaining, seconds) ticks down on one clock and shows on its
+  // card's countdown; at 0 the promo ends (card.ended → status Ended). lp:tick tells the launchpad every
+  // second (the last-60s timer on its summary, js above).
+  const pad = n => String(n).padStart(2, '0');
+  const fmtDate = t => {   // as on the cards: dd.mm.yy hh:mm
+    const d = new Date(t);
+    return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${pad(d.getFullYear() % 100)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+  api.list.forEach(c => {
+    const t = c.countdown;
+    c.remaining = c.ended ? 0 : +t.d * 86400 + +t.h * 3600 + +t.m * 60 + +t.s;
+    c.endsLabel = t.label;
+  });
+  const initial = new Map(api.list.map(c => [c.id,
+    { participation: c.participation, ended: !!c.ended, remaining: c.remaining, endsLabel: c.endsLabel }]));
+  const showTime = card => {
+    const el = document.getElementById(card.id)?.querySelector('.countdown');
+    if (!el) return;
+    const r = card.remaining, unit = u => el.querySelector(`[data-unit="${u}"]`);
+    unit('d').textContent = pad(Math.floor(r / 86400));
+    unit('h').textContent = pad(Math.floor(r / 3600) % 24);
+    unit('m').textContent = pad(Math.floor(r / 60) % 60);
+    unit('s').textContent = pad(r % 60);
+    el.querySelector('.countdown__ends').textContent = card.endsLabel;
+  };
+  const tick = card => document.dispatchEvent(new CustomEvent('lp:tick', { detail: { card } }));
+  const update = card => { showTime(card); render(card); tick(card); };
+  const PROGRESS = {
+    60: card => Object.assign(card, { ended: false, remaining: 60, endsLabel: `Ends: ${fmtDate(Date.now() + 60e3)}` }),
+    3600: card => Object.assign(card, { ended: false, remaining: 3600, endsLabel: `Ends: ${fmtDate(Date.now() + 3600e3)}` }),
+    end: card => Object.assign(card, { ended: true, remaining: 0, endsLabel: `Ended: ${fmtDate(Date.now())}` }),
+    reset: card => {
+      Object.assign(card, initial.get(card.id));
+      rows.querySelector(`select[data-card="${card.id}"]`).value = card.participation;
+    },
+  };
+  setInterval(() => api.list.forEach(c => {
+    if (c.ended || c.remaining <= 0) return;
+    c.remaining -= 1;
+    if (c.remaining === 0) { PROGRESS.end(c); update(c); } else { showTime(c); tick(c); }
+  }), 1000);
+
   rows.innerHTML = api.list.map(card => `
     <tr>
       <th scope="row"><label for="part-${card.id}">${card.name}</label></th>
       <td><select class="participation__select" id="part-${card.id}" data-card="${card.id}">
         ${OPTIONS.map(([v, t]) => `<option value="${v}"${v === card.participation ? ' selected' : ''}>${t}</option>`).join('')}
       </select></td>
+      <td class="participation__progress"><div role="group" aria-label="Progress: ${card.name}">
+        ${[['60', '60s'], ['3600', '1hr'], ['end', 'End'], ['reset', 'Reset']].map(([v, t]) =>
+          `<button class="participation__step" type="button" data-card="${card.id}" data-progress="${v}">${t}</button>`).join('')}
+      </div></td>
     </tr>`).join('');
   rows.addEventListener('change', e => {
     const card = api.list.find(c => c.id === e.target.dataset.card);
     if (card) set(card, e.target.value);
+  });
+  // 60s: also closes the panel and shows that promo in Small with its timer (lp:spotlight)
+  rows.addEventListener('click', e => {
+    const btn = e.target.closest('[data-progress]');
+    const card = btn && api.list.find(c => c.id === btn.dataset.card);
+    if (!card) return;
+    PROGRESS[btn.dataset.progress](card);
+    update(card);
+    if (btn.dataset.progress === '60') {
+      panel.close();
+      document.dispatchEvent(new CustomEvent('lp:spotlight', { detail: card.id }));
+    }
   });
 
   // Modal dialog: Esc closes natively; so do ✕ and a click on the backdrop (the dialog box itself has no
@@ -800,8 +878,10 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   const dots = document.querySelector('.deck-dots');
   cards.forEach(() => dots?.append(document.createElement('i')));
   // A card's dot is green while its promo isn't joined (participation panel / Join button → lp:status)
-  const markDots = () => dots?.querySelectorAll('i').forEach((d, k) => d.classList.toggle('is-not-joined',
-    window.promoCards?.list.find(c => c.id === cards[k].id)?.participation === 'not-joined'));
+  const markDots = () => dots?.querySelectorAll('i').forEach((d, k) => {
+    const c = window.promoCards?.list.find(x => x.id === cards[k].id);
+    d.classList.toggle('is-not-joined', c?.participation === 'not-joined' && !c.ended);
+  });
   markDots();
   document.addEventListener('lp:status', markDots);
   // Deck position of each card relative to the top one: 0 = top, 1–2 peek out behind it, the rest wait
