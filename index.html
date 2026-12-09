@@ -55,14 +55,14 @@
       <img class="game-area__game" id="game-texture" src="assets/games/amazing-link-bounty-wanted.png" alt="" data-node-id="5908:195964">
 
       <!-- Launchpad: one element that morphs between states (data-lp-state on .screen) and types (data-lp-type).
-           Small / Hidden = the pill below (.overlay__fl), Full = 5908:195986 (full promo overlay). -->
+           Compact / Hidden = the pill below (.overlay__fl), Full = 5908:195986 (full promo overlay). -->
       <div class="overlay" data-node-id="5908:195986">
         <div class="overlay__bg overlay__bg--s3" aria-hidden="true"></div>
         <div class="overlay__bg overlay__bg--fl" aria-hidden="true"></div>
 
-        <!-- Small + Hidden, both types: Floating = Figma "LauchpadCards_Compact_Side" 7307:53119 (Hidden 7181:19564),
+        <!-- Compact + Hidden, both types: Floating = Figma "LauchpadCards_Compact_Side" 7307:53119 (Hidden 7181:19564),
              Dropdown = "LauchpadCards_Compact_Top" 7332:76264 (same markup, laid out by css per type).
-             Chevron toggles Small ↔ Hidden; the rest of Small opens Full. -->
+             Chevron toggles Compact ↔ Hidden; the rest of Compact opens Full. -->
         <div class="overlay__fl" data-node-id="7307:53119">
           <button class="fl-toggle" type="button" aria-label="Hide launchpad" aria-expanded="true" data-node-id="7307:53120">
             <img class="fl-toggle__chevron" src="assets/floating/chevron.svg" width="20" height="20" alt="">
@@ -168,7 +168,7 @@
     <fieldset class="proto-radios">
       <legend class="proto-controls__label">Launchpad state</legend>
       <label class="proto-radio"><input type="radio" name="lp-state" value="hidden"> Hidden</label>
-      <label class="proto-radio"><input type="radio" name="lp-state" value="small" checked> Small</label>
+      <label class="proto-radio"><input type="radio" name="lp-state" value="compact" checked> Compact</label>
       <label class="proto-radio"><input type="radio" name="lp-state" value="full"> Full</label>
     </fieldset>
 

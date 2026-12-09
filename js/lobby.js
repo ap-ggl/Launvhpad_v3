@@ -115,8 +115,8 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   });
 
   // Launchpad type + state → data-lp-type / data-lp-state on the screen (?type=, ?state=; Floating by default).
-  //   Both types: hidden | small | full (the same names, so both can follow the same behaviour patterns).
-  //   Small / Hidden are one pill for both types (.overlay__fl: chevron toggle + summary card deck), drawn
+  //   Both types: hidden | compact | full (the same names, so both can follow the same behaviour patterns).
+  //   Compact / Hidden are one pill for both types (.overlay__fl: chevron toggle + summary card deck), drawn
   //   over the game; only its place, size and the cards' layout differ (css). Full is shared too.
   // CSS animates the overlay between states; content of inactive states is made inert.
   const radios = [...document.querySelectorAll('input[name="lp-state"]')];
@@ -125,8 +125,8 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   const floatLayer = document.querySelector('.overlay__fl');
   const flToggle = document.querySelector('.fl-toggle');
   const flOpen = document.querySelector('.fl-open');
-  const STATES = ['hidden', 'small', 'full'];
-  const HOME = 'small';   // where ✕ from Full lands
+  const STATES = ['hidden', 'compact', 'full'];
+  const HOME = 'compact';   // where ✕ from Full lands
   const lpType = () => screen.dataset.lpType || 'dropdown';
   const overlay = document.querySelector('.overlay');
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -134,7 +134,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
 
   // Launchpad size/shape bounce. Reads the current geometry, switches state, reads the target
   // geometry from CSS, then animates old → slightly past target → back. Overshoot is capped in px
-  // (not proportional) so a big Full → Small collapse doesn't dip below the strip's height.
+  // (not proportional) so a big Full → Compact collapse doesn't dip below the strip's height.
   const GEOMETRY = ['top', 'height', 'left', 'right',
     'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius'];
   const readGeometry = () => {
@@ -155,7 +155,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     ], { duration: BOUNCE_MS });
     bounce.onfinish = () => { bounce = null; };
   }
-  // Floating Full ↔ Small/Hidden: Full drops in from (and retracts to) the top edge, full width,
+  // Floating Full ↔ Compact/Hidden: Full drops in from (and retracts to) the top edge, full width,
   // instead of growing out of the pill. On the way back the pill waits (.lp-pill-wait) until Full
   // has retracted, then fades in.
   function retractToTop(from) {
@@ -166,13 +166,13 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     bounce.onfinish = done;
     bounce.oncancel = done;
   }
-  const isPill = n => lpType() === 'floating' && (n === 'small' || n === 'hidden');
+  const isPill = n => lpType() === 'floating' && (n === 'compact' || n === 'hidden');
 
-  // Small ↔ Hidden (both types, same logic): the launchpad leaves the way its chevron points — Dropdown up
+  // Compact ↔ Hidden (both types, same logic): the launchpad leaves the way its chevron points — Dropdown up
   // out of the game area, Floating out to the left — the state switches while it's out of view, and the
   // new look comes back in from that edge with a small overshoot. Only the axis differs per type.
   const SWAP_OUT_MS = 160, SWAP_IN_MS = 280, SWAP_MS = SWAP_OUT_MS + SWAP_IN_MS;
-  const isSwap = (a, b) => a !== b && ['small', 'hidden'].includes(a) && ['small', 'hidden'].includes(b);
+  const isSwap = (a, b) => a !== b && ['compact', 'hidden'].includes(a) && ['compact', 'hidden'].includes(b);
   const offEdge = () => (lpType() === 'dropdown'   // just past the edge, shadow included (12px blur + 4px spread)
     ? `translateY(${-(overlay.offsetTop + overlay.offsetHeight + 16)}px)`
     : `translateX(${-(overlay.offsetLeft + overlay.offsetWidth + 16)}px)`);
@@ -208,9 +208,9 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     if (fullLayer) fullLayer.inert = n !== 'full';
     if (floatLayer) {
       floatLayer.inert = n === 'full';
-      flOpen.inert = n !== 'small';
-      flToggle.setAttribute('aria-expanded', String(n === 'small'));
-      flToggle.setAttribute('aria-label', n === 'small' ? 'Hide launchpad' : 'Show launchpad');
+      flOpen.inert = n !== 'compact';
+      flToggle.setAttribute('aria-expanded', String(n === 'compact'));
+      flToggle.setAttribute('aria-label', n === 'compact' ? 'Hide launchpad' : 'Show launchpad');
     }
   };
   // Where the launchpad is heading (a swap may not have switched the state yet)
@@ -260,7 +260,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     setState(screen.dataset.lpState, from);
   };
   typeRadios.forEach(r => r.addEventListener('change', () => setType(r.value)));
-  // Small (both types): chevron toggles Small ↔ Hidden (no timers between states). Small shows one summary card
+  // Compact (both types): chevron toggles Compact ↔ Hidden (no timers between states). Compact shows one summary card
   // per promo the player has joined (incl. ended / not on this game), then — if any promos aren't joined
   // yet — one "Join more promotions" card instead of theirs. They're stacked with the next one peeking
   // out; every 7s while shown the top card slides out left and the next takes its place, looping.
@@ -341,7 +341,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   };
   const runSlides = () => {
     clearTimeout(slideTimer); slideTimer = null;
-    if (screen.dataset.lpState === 'small' && rotation().length > 1 && !winning && !urgent(slides[slideIndex])) {
+    if (screen.dataset.lpState === 'compact' && rotation().length > 1 && !winning && !urgent(slides[slideIndex])) {
       slideTimer = setTimeout(() => {
         showSlide(slides.indexOf(nextAfter(slides[slideIndex])));
         runSlides();
@@ -373,7 +373,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   function pillTimer() {
     const mode = timerMode(slides[slideIndex]);
     if (!overlay || (overlay.dataset.timer ?? '') === mode) return;
-    const animate = lpType() === 'floating' && screen.dataset.lpState === 'small' && !swap && !bounce
+    const animate = lpType() === 'floating' && screen.dataset.lpState === 'compact' && !swap && !bounce
       && screen.classList.contains('is-ready') && !reduceMotion.matches;
     const from = animate ? readGeometry() : null;
     if (mode) overlay.dataset.timer = mode; else delete overlay.dataset.timer;
@@ -401,11 +401,11 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     if (changed && !winning) runSlides();   // hold on it / move on once it's over
     if (s === slides[slideIndex]) updateLabel();
   });
-  // Progress → 60s (promo participation panel): Small, showing that promo's summary with its timer
-  // (if the player has a summary for it; otherwise just Small)
+  // Progress → 60s (promo participation panel): Compact, showing that promo's summary with its timer
+  // (if the player has a summary for it; otherwise just Compact)
   document.addEventListener('lp:spotlight', ({ detail: id }) => {
     const s = slides.find(x => x.dataset.card === id);
-    if (targetState() !== 'small') setState('small');
+    if (targetState() !== 'compact') setState('compact');
     if (s && rotation().includes(s) && slides[slideIndex] !== s) showSlide(slides.indexOf(s));
     if (!winning) runSlides();
   });
@@ -439,7 +439,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   // Prototype "Triggers": one button per active (joined, on this game, min bet met) raffle or tournament
   // promo, rebuilt whenever participation changes (lp:status). Each plays that promo's value going up:
   //   Raffles: Grant Ticket, MY TICKETS +1. Tournament: Advance Position, MY POSITION one place closer to 1st.
-  //   Both types: Small shows that promo's summary (Hidden opens to Small for the sequence), then
+  //   Both types: Compact shows that promo's summary (Hidden opens to Compact for the sequence), then
   //   celebrate() plays on it: what's on the left of the card fades out (Floating: the logo / icon box,
   //   Dropdown: the name), the card glows gold, particles fly from there into the number inside the card,
   //   the number bounces and changes, and the faded part comes back. The new value shows on the summary
@@ -542,14 +542,14 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     const target = slides.indexOf(slide);
     const needsRoll = slideIndex !== target;
     if (needsRoll) showSlide(target);
-    if (st === 'hidden') { restore = 'hidden'; setState('small'); }
-    await wait(restore ? SWAP_MS + 100 : needsRoll ? MOVE_MS + 50 : 0);   // Small open, summary in place
+    if (st === 'hidden') { restore = 'hidden'; setState('compact'); }
+    await wait(restore ? SWAP_MS + 100 : needsRoll ? MOVE_MS + 50 : 0);   // Compact open, summary in place
     await celebrate(slide, () => advance(card));
 
     await wait(4000);
     winning = false;
     renderTriggers();
-    if (restore && screen.dataset.lpState === 'small') setState(restore);
+    if (restore && screen.dataset.lpState === 'compact') setState(restore);
     else runSlides();
   }
   // The trigger list: active raffles and tournaments only (status from lp:status, min bet included)
@@ -580,11 +580,11 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   if (slides.length) {
     showSlide(slides.indexOf(rotation()[0]));
     new MutationObserver(() => {
-      if (screen.dataset.lpState === 'small' && !winning) showSlide(slideIndex);   // reopened / other type: logo first again
+      if (screen.dataset.lpState === 'compact' && !winning) showSlide(slideIndex);   // reopened / other type: logo first again
       runSlides();
     }).observe(screen, { attributes: true, attributeFilter: ['data-lp-state', 'data-lp-type'] });
   }
-  flToggle?.addEventListener('click', () => setState(targetState() === 'small' ? 'hidden' : 'small'));
+  flToggle?.addEventListener('click', () => setState(targetState() === 'compact' ? 'hidden' : 'compact'));
   // Full on the shown summary's card (the join card: the first promo not joined)
   const openShown = () => {
     const s = slides[slideIndex];
@@ -593,9 +593,9 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     setState('full');
   };
   flOpen?.addEventListener('click', openShown);
-  // The ✕ in Full collapses to Small (below).
+  // The ✕ in Full collapses to Compact (below).
 
-  // Vertical swipe gestures (touch, pen or mouse drag): swipe down on the Dropdown Small cards → Full (it
+  // Vertical swipe gestures (touch, pen or mouse drag): swipe down on the Dropdown Compact cards → Full (it
   // hangs from the top edge, so pulling it down opens it). Fires once the gesture passes the threshold and
   // is clearly vertical; the click that ends a swipe is swallowed so it doesn't also open Full on its card.
   function onSwipe(el, direction, action, threshold = 30) {
@@ -616,13 +616,13 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     el.addEventListener('click', e => { if (fired) { e.stopPropagation(); e.preventDefault(); fired = false; } }, true);
   }
   onSwipe(flOpen, 'down', () => {
-    if (lpType() === 'dropdown' && screen.dataset.lpState === 'small') openShown();   // same as a tap
+    if (lpType() === 'dropdown' && screen.dataset.lpState === 'compact') openShown();   // same as a tap
   });
   document.querySelectorAll('.card-title__close').forEach(btn => btn.addEventListener('click', () => setState(HOME)));
-  // Floating + Small by default (user choice); ?type=dropdown, ?state=hidden|small|full (both types)
+  // Floating + Compact by default (user choice); ?type=dropdown, ?state=hidden|compact|full (both types)
   const startType = params.get('type') === 'dropdown' ? 'dropdown' : 'floating';
   const qs = params.get('state');
-  const startState = qs === '3' ? 'full' : qs;   // ?state=3 kept from the old naming
+  const startState = qs === '3' ? 'full' : qs === 'small' ? 'compact' : qs;   // ?state=3 / small kept from the old naming
   screen.dataset.lpState = STATES.includes(startState) ? startState : HOME;
   setType(startType);
 
@@ -808,7 +808,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     const el = document.getElementById(card.id);
     if (!el) return;
     el.querySelector('.promo-status-row').innerHTML = api.promoStatus(card, minBetMet);
-    // Let the launchpad summaries follow (Floating Small: LowBet card)
+    // Let the launchpad summaries follow (Floating Compact: LowBet card)
     document.dispatchEvent(new CustomEvent('lp:status', { detail: { card, status: api.resolveStatus(card, minBetMet) } }));
   };
   const set = (card, value) => {
@@ -874,7 +874,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     const card = api.list.find(c => c.id === e.target.dataset.card);
     if (card) set(card, e.target.value);
   });
-  // 60s: also closes the panel and shows that promo in Small with its timer (lp:spotlight)
+  // 60s: also closes the panel and shows that promo in Compact with its timer (lp:spotlight)
   rows.addEventListener('click', e => {
     const btn = e.target.closest('[data-progress]');
     const card = btn && api.list.find(c => c.id === btn.dataset.card);

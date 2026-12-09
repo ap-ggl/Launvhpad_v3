@@ -411,10 +411,10 @@ img { display: block; }
    background + content layer. All of it transitions, so switching state animates both ways.
 
    Full (Figma "Launchpad - Overlay"): full height of the game area, black 75%, no blur.
-   Dropdown Small (Figma "Launchpad_Stage1"): 28px strip inset 4px each side, blur 4.
+   Dropdown Compact (Figma "Launchpad_Stage1"): 28px strip inset 4px each side, blur 4.
    Both: 16px bottom radius + 1px accent_1-mid stroke on the bottom edge. */
 .game-area { container-type: size; }   /* lets Full content size itself to the game area (cqw/cqh) */
-/* Small ↔ Hidden swap (js swapTo): the launchpad slides out past the game area's edge and back in; the
+/* Compact ↔ Hidden swap (js swapTo): the launchpad slides out past the game area's edge and back in; the
    area clips it there, and the state switch while it's out of view is instant (.lp-snap) */
 .screen.lp-swapping .game-area { overflow: hidden; }
 .screen.lp-snap .overlay,
@@ -437,7 +437,7 @@ img { display: block; }
   right: 0;
   height: calc(100% - 12px);
   overflow: hidden;
-  -webkit-backdrop-filter: blur(0px);   /* Full doesn't blur the game; the small states set their own */
+  -webkit-backdrop-filter: blur(0px);   /* Full doesn't blur the game; the compact states set their own */
   backdrop-filter: blur(0px);
   border-radius: 0 0 16px 16px;
   box-shadow: 0 4px 4px rgba(0, 0, 0, 0.25);
@@ -496,19 +496,19 @@ img { display: block; }
   transform: translate(-50%, 0);
 }
 
-/* --- Small + Hidden, both types: the overlay becomes a grey glass pill holding the chevron toggle and the
+/* --- Compact + Hidden, both types: the overlay becomes a grey glass pill holding the chevron toggle and the
    summary card deck (.overlay__fl). Shared: glass, shadow, toggle, deck behaviour, card look, statuses,
    celebrate. Per type: the pill's place and size, the chevron's direction and the cards' layout
    (deck geometry via --card-* on .overlay__fl). Floating first, Dropdown below. ---
 
    Floating (Figma "launchpad Floating" 7181:18029)
    The overlay itself becomes the floating pill (58px tall, 5px from the game area top: container
-   y 1 + 4px padding). Small = 136px wide (Figma "LauchpadCards_Compact_Side" 7307:53119 is 135; +1 so the
+   y 1 + 4px padding). Compact = 136px wide (Figma "LauchpadCards_Compact_Side" 7307:53119 is 135; +1 so the
    next card's edge clears the pill's rounded corner by 2px), inset 4px, 12px radius, grey glass, no stroke.
    The glass is its own layer (.overlay__bg--fl), not a backdrop-filter on the overlay: a blurring parent
-   stops the summary cards' own blur from seeing the card under them. Hidden sits where Small is, flush
+   stops the summary cards' own blur from seeing the card under them. Hidden sits where Compact is, flush
    left, chevron only (20px), right corners rounded. Stroke is accent_1-dark. */
-.screen[data-lp-type="floating"][data-lp-state="small"] .overlay,
+.screen[data-lp-type="floating"][data-lp-state="compact"] .overlay,
 .screen[data-lp-type="floating"][data-lp-state="hidden"] .overlay {
   top: 5px;
   left: 4px;
@@ -519,14 +519,14 @@ img { display: block; }
   backdrop-filter: none;
   box-shadow: 0 2px 12px 4px rgba(0, 0, 0, 0.5);
 }
-.screen[data-lp-state="small"] .overlay::after,
+.screen[data-lp-state="compact"] .overlay::after,
 .screen[data-lp-state="hidden"] .overlay::after { box-shadow: none; }
 .overlay__bg--fl {
   background: rgba(128, 128, 128, 0.25);
   -webkit-backdrop-filter: blur(15px);
   backdrop-filter: blur(15px);
 }
-.screen[data-lp-state="small"] .overlay__bg--fl,
+.screen[data-lp-state="compact"] .overlay__bg--fl,
 .screen[data-lp-state="hidden"] .overlay__bg--fl { opacity: 1; }
 .screen[data-lp-type="floating"][data-lp-state="hidden"] .overlay {
   left: 0;
@@ -557,7 +557,7 @@ img { display: block; }
   transform: translateY(-10px);
   transition: opacity var(--lp-out-dur) ease, transform var(--lp-out-dur) ease;
 }
-.screen[data-lp-state="small"] .overlay__fl,
+.screen[data-lp-state="compact"] .overlay__fl,
 .screen[data-lp-state="hidden"] .overlay__fl { opacity: 1; transform: none; }
 /* Full retracting to the top (js/lobby.js retractToTop): pill look + content stay hidden until it's done */
 .screen.lp-pill-wait .overlay__fl,
@@ -588,7 +588,7 @@ img { display: block; }
 }
 .screen[data-lp-state="hidden"] .fl-toggle { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25)); }
 /* Hidden: tap area twice the 20px tab (user request), reaching past the pill to the right. The
-   overlay stops clipping so the extension can take taps; Small's content is dropped at once so
+   overlay stops clipping so the extension can take taps; Compact's content is dropped at once so
    nothing shows outside the shrinking pill. */
 .screen[data-lp-state="hidden"]:not(.lp-pill-wait) .overlay { overflow: visible; }
 .screen[data-lp-state="hidden"] .overlay__fl { pointer-events: none; }   /* only the toggle takes taps */
@@ -615,7 +615,7 @@ img { display: block; }
 }
 .screen[data-lp-state="hidden"] .fl-open { opacity: 0; transition: none; }
 /* The deck's window widens / narrows for a timer box with the cards and the pill, as one motion */
-.screen[data-lp-type="floating"][data-lp-state="small"] .fl-open { transition: opacity var(--lp-dur) var(--lp-ease), width var(--fl-move); }
+.screen[data-lp-type="floating"][data-lp-state="compact"] .fl-open { transition: opacity var(--lp-dur) var(--lp-ease), width var(--fl-move); }
 
 /* Value going up on a summary card (js/lobby.js celebrate, e.g. "Grant Ticket"): the logo / icon box
    fades out and gold confetti flies from there into the number, inside the card (clipped to it) */
@@ -768,7 +768,7 @@ img { display: block; }
    bottom corners 8px; chevron up (collapse) + divider, then the deck: 356×26 cards (promo name, number +
    label, 20px icon), the next one peeking 5px out on the right at full height. Hidden shrinks it to the
    chevron alone (pointing down), like Floating's. No campaign logo: the name says it (the logo phase is off). */
-.screen[data-lp-type="dropdown"][data-lp-state="small"] .overlay,
+.screen[data-lp-type="dropdown"][data-lp-state="compact"] .overlay,
 .screen[data-lp-type="dropdown"][data-lp-state="hidden"] .overlay {
   left: 4px;
   right: 4px;
@@ -879,7 +879,7 @@ img { display: block; }
 .screen[data-lp-type="dropdown"] .fl-open__timer :is(strong, span) { font-size: 14px; font-weight: 400; line-height: 1; }
 
 /* Incoming content (any state) bounces in on the same curve as the size change */
-.screen[data-lp-state="small"] .overlay__fl,
+.screen[data-lp-state="compact"] .overlay__fl,
 .screen[data-lp-state="hidden"] .overlay__fl,
 .screen[data-lp-state="full"] .overlay__s3 {
   transition:
@@ -1518,7 +1518,7 @@ img { display: block; }
   object-fit: contain;
 }
 
-/* Mono promo icons outside the cards (js/mono-icons.js fills them): Dropdown Small, Floating summaries.
+/* Mono promo icons outside the cards (js/mono-icons.js fills them): Dropdown Compact, Floating summaries.
    White. Base style has zero specificity so each spot's own positioning wins. */
 :where(.mono-ico) { display: block; position: relative; color: #fff; }
 .mono-ico > svg { display: block; width: 100%; height: 100%; }
