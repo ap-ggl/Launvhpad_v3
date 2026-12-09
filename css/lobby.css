@@ -1043,51 +1043,72 @@ img { display: block; }
   pointer-events: none;
 }
 .card-bg img { width: 100%; height: 100%; object-fit: cover; }
-/* Animated background (js/cards.js cardBg, PROMOS fx 'confetti'; my design, not in Figma): a purple gradient
-   in the artwork's purples, and a few gold confetti pieces drifting down slowly. Each <i> is a full-height
-   column (so translateY(100%) is the card's height) carrying its piece (::before) from above the top to below
-   the bottom; the piece sways side to side while it spins and tumbles (rotateX flutters it). Transform only.
-   Only the top card in Full moves: the rest are paused (covered, or not shown). */
-.card-bg--confetti {
-  background: radial-gradient(circle farthest-corner at 50% 45%,   /* glow from the middle out, in soft rings of lighter / darker purple */
-    #6a1cc2 0%, #4c1394 11%, #5d18ad 21%, #3f0f7d 33%, #4d1494 45%, #330c66 58%, #3d0f74 70%, #270849 100%);
+/* Animated background (js/cards.js cardBg, PROMOS fx 'bokeh'; my design, not in Figma): the promo artwork with
+   gold bokeh dots at different depths (near: crisp edge, brighter rim, more opaque; far: soft edge, fainter —
+   set per dot by js) falling, but not straight: each <i> is a full-height column (so translateY(100%) is the
+   card's height) carrying its dot (::before) from above the top to below the bottom (transform), while it veers
+   through a loop of three random offsets (translate, a different cycle); the dot jiggles on top of that on a
+   third, shorter cycle, so the path never quite repeats. The dot also breathes (opacity). Soft edges come from the radial
+   gradient, not a blur filter. Transform / opacity only. Only the top card in Full moves: the rest are paused. */
+.card-bg--bokeh {
+  z-index: 0;   /* its own stacking context: the dots' z-index stays inside the background, under the content */
 }
-.card-bg--confetti i {
+.card-bg--bokeh i {
   position: absolute;
+  z-index: 1;   /* above the card's black fade (.card-bg::after), so the dots stay bright gold all the way down */
   top: 0;
   bottom: 0;
   left: var(--x);
-  width: var(--w);
-  animation: bg-confetti-fall var(--fall) linear var(--at) infinite;
+  width: var(--s);
+  animation:
+    bg-bokeh-fall var(--fall) linear var(--at) infinite,
+    bg-bokeh-wander var(--wander) ease-in-out var(--at) infinite;
 }
-.card-bg--confetti i::before {
+.card-bg--bokeh i::before {
   content: "";
   position: absolute;
-  top: calc(-2 * var(--h));
+  top: calc(-1 * var(--s) - 50px);   /* starts above view, veer included */
   left: 0;
-  width: var(--w);
-  height: var(--h);
-  border-radius: 1px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 55%), var(--c);
-  box-shadow: 0 0 3px rgba(255, 213, 74, 0.45);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  /* A see-through gold disc, a little brighter towards its rim, edge at --e: crisp (near, ~97%) or fading
+     out over the rest of the radius (far), where the rim fades (--rim) too */
+  background: radial-gradient(circle closest-side,
+    rgba(255, 190, 60, 0.6) 0%, rgba(255, 200, 80, 0.7) calc(var(--e) - 14%),
+    rgba(255, 228, 140, var(--rim)) calc(var(--e) - 3%), rgba(255, 228, 140, var(--rim)) var(--e),
+    rgba(255, 200, 80, 0) 100%);
+  mix-blend-mode: screen;   /* adds light like a lens flare does, so gold stays gold over the purple */
   opacity: var(--o);
-  animation: bg-confetti-sway var(--sway) ease-in-out var(--at) infinite alternate;
+  animation:
+    bg-bokeh-jiggle var(--jig) ease-in-out var(--at) infinite alternate,
+    bg-bokeh-pulse var(--pulse) ease-in-out var(--at) infinite alternate;
 }
-@keyframes bg-confetti-fall {
+@keyframes bg-bokeh-fall {
   from { transform: translateY(0); }
-  to { transform: translateY(calc(100% + 4 * var(--h))); }
+  to { transform: translateY(calc(100% + 2 * var(--s) + 100px)); }   /* + the veer, so it's out of view at both ends */
 }
-@keyframes bg-confetti-sway {
-  from { transform: translateX(calc(-1 * var(--dx))) rotate(0deg) rotateX(0deg); }
-  to { transform: translateX(var(--dx)) rotate(var(--spin)) rotateX(360deg); }
+@keyframes bg-bokeh-wander {
+  0%, 100% { translate: 0 0; }
+  25% { translate: var(--x1) var(--y1); }
+  50% { translate: var(--x2) var(--y2); }
+  75% { translate: var(--x3) var(--y3); }
 }
-.screen:not([data-lp-state="full"]) .card-bg--confetti i,
-.screen:not([data-lp-state="full"]) .card-bg--confetti i::before,
-.promo-card:not([data-stack="0"]) .card-bg--confetti i,
-.promo-card:not([data-stack="0"]) .card-bg--confetti i::before { animation-play-state: paused; }
+@keyframes bg-bokeh-jiggle {
+  from { translate: 0 0; }
+  to { translate: var(--jx) var(--jy); }
+}
+@keyframes bg-bokeh-pulse {
+  from { opacity: var(--o); }
+  to { opacity: calc(var(--o) * 0.6); }
+}
+.screen:not([data-lp-state="full"]) .card-bg--bokeh i,
+.screen:not([data-lp-state="full"]) .card-bg--bokeh i::before,
+.promo-card:not([data-stack="0"]) .card-bg--bokeh i,
+.promo-card:not([data-stack="0"]) .card-bg--bokeh i::before { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
-  .card-bg--confetti i,
-  .card-bg--confetti i::before { animation-play-state: paused; }
+  .card-bg--bokeh i,
+  .card-bg--bokeh i::before { animation-play-state: paused; }
 }
 .card-bg::after {
   content: "";
