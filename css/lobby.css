@@ -811,7 +811,10 @@ img { display: block; }
   backdrop-filter: none;
   box-shadow: 0 2px 12px 4px rgba(0, 0, 0, 0.5);
 }
-.screen[data-lp-type="dropdown"][data-lp-state="hidden"] .overlay { right: calc(100% - 32px); }   /* 4 + 20 + 4 */
+.screen[data-lp-type="dropdown"][data-lp-state="hidden"] .overlay {   /* 4 + 20 + 4 */
+  right: calc(100% - 32px);
+  border-radius: 0 0 12px 12px;   /* Floating Hidden's 12px (user request; Compact keeps Figma's 8px) */
+}
 .screen[data-lp-type="dropdown"] .overlay__fl {
   --card-w: 356px;
   --card-h: 26px;

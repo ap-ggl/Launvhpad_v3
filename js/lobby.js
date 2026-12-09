@@ -196,10 +196,10 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     // past its place by d: moved (free) or grown from the edge (on the edge)
     const past = (d, along, across, easing) => (onEdge ? f(0, (len + d) / len, across, easing) : f(d, along, across, easing));
     return [
-      { ...f(from, 1.05, 0.97, 'cubic-bezier(0.2, 0.6, 0.35, 1)') },
-      { ...past(over, 0.95, onEdge ? 0.96 : 1.04, 'ease-in-out'), offset: 0.4 },
-      { ...past(-over * 0.4, 1.02, onEdge ? 1.02 : 0.99, 'ease-in-out'), offset: 0.66 },
-      { ...past(over * 0.15, 0.995, 1.005, 'ease-in-out'), offset: 0.84 },
+      { ...f(from, 1.015, 0.99, 'cubic-bezier(0.2, 0.6, 0.35, 1)') },
+      { ...past(over, 0.985, onEdge ? 0.988 : 1.012, 'ease-in-out'), offset: 0.4 },
+      { ...past(-over * 0.4, 1.006, onEdge ? 1.006 : 0.997, 'ease-in-out'), offset: 0.66 },
+      { ...past(over * 0.15, 0.998, 1.002, 'ease-in-out'), offset: 0.84 },
       f(0, 1, 1),
     ];
   };
