@@ -6,7 +6,8 @@
   // ---------- Mock data ----------
 
   const PROMOS = {
-    rb: { name: 'Rewards Burst!', bg: 'assets/promo-banner-bg-2.jpg', logo: 'assets/promo-logo-rewards-burst.png' },
+    // fx 'confetti': animated background (purple gradient + slow gold confetti) instead of the bg artwork
+    rb: { name: 'Rewards Burst!', bg: 'assets/promo-banner-bg-2.jpg', fx: 'confetti', logo: 'assets/promo-logo-rewards-burst.png' },
     zgt: { name: 'Zero Gravity Thrillzz', bg: 'assets/promo-banner-bg-1.jpg', logo: 'assets/promo-logo-zero-gravity-thrillzz.png' },
   };
 
@@ -199,13 +200,31 @@
       ${scrollbar}
     </div>`;
 
+  // Card background: the promo artwork, or an animated one (PROMOS fx). Confetti: a purple gradient with a few
+  // gold pieces drifting down slowly, swaying and tumbling (css .card-bg--confetti; transform only, and only
+  // the top card in Full moves). Positions, sizes and timings are random but seeded, so every render matches.
+  const CONFETTI_N = 12, CONFETTI_C = ['var(--accent-1-mid)', 'var(--accent-1-dark)', '#ffd54a', '#fff1b8'];
+  const confetti = () => {
+    let seed = 7;
+    const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    return Array.from({ length: CONFETTI_N }, (_, k) => {
+      const w = 7.5 + r() * 7.5, fall = (14 + r() * 10) / 1.5, sway = (3 + r() * 2.5) / 1.5;
+      return `<i style="--x:${(4 + (k + r()) * 92 / CONFETTI_N).toFixed(1)}%;--w:${w.toFixed(1)}px;--h:${(w * (1.8 + r() * 0.8)).toFixed(1)}px;`
+        + `--c:${CONFETTI_C[k % CONFETTI_C.length]};--o:${(0.55 + r() * 0.45).toFixed(2)};--fall:${fall.toFixed(1)}s;`
+        + `--at:${(-r() * fall).toFixed(1)}s;--sway:${sway.toFixed(1)}s;--dx:${(6 + r() * 10).toFixed(0)}px;--spin:${(r() < 0.5 ? -1 : 1) * (90 + r() * 180) | 0}deg"></i>`;
+    }).join('');
+  };
+  const cardBg = promo => (promo.fx === 'confetti'
+    ? `<div class="card-bg card-bg--confetti" aria-hidden="true">${confetti()}</div>`
+    : `<div class="card-bg" aria-hidden="true"><img src="${promo.bg}" alt=""></div>`);
+
   // Figma "Promo Card - Raffles" 7247:81472: artwork background, title, then Main + section handles.
   // The body scrolls as a whole when the card is short (data-flow-below, js/lobby.js promoAccordion).
   const promoCard = card => {
     const promo = PROMOS[card.promo];
     return `
     <article class="promo-card" id="${card.id}" aria-label="${card.name}" data-node-id="7247:81472">
-      <div class="card-bg" aria-hidden="true"><img src="${promo.bg}" alt=""></div>
+      ${cardBg(promo)}
       ${cardTitle(card.title)}
       <div class="promo-card__body" data-flow-below="560">
         <div class="promo-main" data-node-id="7247:81482">

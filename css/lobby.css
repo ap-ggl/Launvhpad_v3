@@ -1043,6 +1043,52 @@ img { display: block; }
   pointer-events: none;
 }
 .card-bg img { width: 100%; height: 100%; object-fit: cover; }
+/* Animated background (js/cards.js cardBg, PROMOS fx 'confetti'; my design, not in Figma): a purple gradient
+   in the artwork's purples, and a few gold confetti pieces drifting down slowly. Each <i> is a full-height
+   column (so translateY(100%) is the card's height) carrying its piece (::before) from above the top to below
+   the bottom; the piece sways side to side while it spins and tumbles (rotateX flutters it). Transform only.
+   Only the top card in Full moves: the rest are paused (covered, or not shown). */
+.card-bg--confetti {
+  background: radial-gradient(circle farthest-corner at 50% 45%,   /* glow from the middle out, in soft rings of lighter / darker purple */
+    #6a1cc2 0%, #4c1394 11%, #5d18ad 21%, #3f0f7d 33%, #4d1494 45%, #330c66 58%, #3d0f74 70%, #270849 100%);
+}
+.card-bg--confetti i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--x);
+  width: var(--w);
+  animation: bg-confetti-fall var(--fall) linear var(--at) infinite;
+}
+.card-bg--confetti i::before {
+  content: "";
+  position: absolute;
+  top: calc(-2 * var(--h));
+  left: 0;
+  width: var(--w);
+  height: var(--h);
+  border-radius: 1px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 55%), var(--c);
+  box-shadow: 0 0 3px rgba(255, 213, 74, 0.45);
+  opacity: var(--o);
+  animation: bg-confetti-sway var(--sway) ease-in-out var(--at) infinite alternate;
+}
+@keyframes bg-confetti-fall {
+  from { transform: translateY(0); }
+  to { transform: translateY(calc(100% + 4 * var(--h))); }
+}
+@keyframes bg-confetti-sway {
+  from { transform: translateX(calc(-1 * var(--dx))) rotate(0deg) rotateX(0deg); }
+  to { transform: translateX(var(--dx)) rotate(var(--spin)) rotateX(360deg); }
+}
+.screen:not([data-lp-state="full"]) .card-bg--confetti i,
+.screen:not([data-lp-state="full"]) .card-bg--confetti i::before,
+.promo-card:not([data-stack="0"]) .card-bg--confetti i,
+.promo-card:not([data-stack="0"]) .card-bg--confetti i::before { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .card-bg--confetti i,
+  .card-bg--confetti i::before { animation-play-state: paused; }
+}
 .card-bg::after {
   content: "";
   position: absolute;
@@ -1818,10 +1864,20 @@ img { display: block; }
   font-size: 14px;
   font-weight: 700;
   color: var(--transp-white-75);
+  /* Figma "highlight - top" / "highlight - bottom" (every variant): 1px lines fading in from both ends —
+     white 50% at the top ("grad - white fade horiz"), gold 75% at the bottom. Background layers, so they sit
+     on the edge under the 1px top border and follow the corners. */
+  --hl-top: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0));
+  --hl-bottom: linear-gradient(90deg, rgba(220, 187, 95, 0), rgba(220, 187, 95, 0.75), rgba(220, 187, 95, 0));
+  background-image: var(--hl-top), var(--hl-bottom);
+  background-origin: border-box;
+  background-position: top, bottom;
+  background-size: 100% 1px;
+  background-repeat: no-repeat;
 }
 .info-handle.is-top-open {
   border-top-color: rgba(255, 255, 255, 0.1);
-  border-radius: 16px 16px 4px 4px;
+  border-radius: 16px 16px 4px 4px;   /* the 10% white border adds to the top highlight under it: a stronger top edge */
 }
 .info-handle.is-open {
   border-top-color: transparent;

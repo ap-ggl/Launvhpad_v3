@@ -13,5 +13,8 @@
 ## Full size
 - [ ] Animated backgrounds
 
+## Icons
+- [ ] Icon style
+
 ## Prototype controls
 - [ ] Add and remove promotions
