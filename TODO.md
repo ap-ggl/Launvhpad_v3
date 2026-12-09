@@ -3,7 +3,7 @@
 ## Floating view
 - [x] End time nearing (long)
 - [x] End time nearing (last 60s)
-- [ ] Text notification
+- [x] Text notification
 - [x] Promo status notification
 
 ## Dropdown

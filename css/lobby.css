@@ -749,6 +749,39 @@ img { display: block; }
 /* Promos not joined yet don't get summaries; one "Join more promotions" card comes after the rest
    (Figma 7319:75781): a normal summary card holding a green box. Like any card's content the box only
    shows once the card is on top, so nothing green sits under the translucent card in front. */
+/* Text notification (Figma 7345:76703): a one-off message (js notify) in a 70% black box. Floating: the
+   card hugs the text (js sets --own from the box's width, like a timer box; up to 220px, then it wraps,
+   3 lines max). Dropdown (not in Figma): the box fills the strip card, one line. */
+.fl-open__note {
+  flex: none;
+  max-width: 220px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.7);
+  box-shadow: 0 0 4px var(--black);
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  color: var(--white);
+}
+.fl-slide--note:is([data-pos="0"], [data-pos="out"]) { width: calc(var(--card-w) + var(--own, 0px)); }
+.screen[data-lp-type="dropdown"] .fl-open__note {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: none;
+  height: 20px;
+  display: block;
+  border-radius: 4px;
+  line-height: 20px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .fl-open__join {
   width: 97px;
   height: 46px;
@@ -825,6 +858,7 @@ img { display: block; }
 .screen[data-lp-type="dropdown"] .fl-open__info .fl-open__lowbet { white-space: nowrap; }
 /* Join card (Figma 7338:76566): the green box fills the card, 2px padding all round (+ the stroke), 4px radius */
 .screen[data-lp-type="dropdown"] .fl-slide--join { padding: 3px; }
+.screen[data-lp-type="dropdown"] .fl-slide--note { padding: 3px; }
 .screen[data-lp-type="dropdown"] .fl-open__join { width: 100%; height: 20px; border-radius: 4px; }
 .screen[data-lp-type="dropdown"] .fl-open__join br { display: none; }
 /* Celebrate: the name fades (it's on the left, where the particles start) and the icon stays */

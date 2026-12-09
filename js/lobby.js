@@ -268,6 +268,8 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   // joined (lp:show-card → cardDeck). Each summary's number is copied from its card's stats cell.
   const slides = [...(flOpen?.querySelectorAll('.fl-slide') || [])];
   const joinSlide = slides.find(s => s.classList.contains('fl-slide--join'));
+  const noteSlide = slides.find(s => s.classList.contains('fl-slide--note'));   // text notification (notify)
+  let noteBack = null, noteRestore = null;   // the card it interrupted; 'hidden' if it opened Compact
   const statCell = s => [...(document.getElementById(s.dataset.card)?.querySelectorAll('.stats-bar__stat') || [])]
     .find(c => c.querySelector('span')?.textContent.trim() === s.dataset.stat)?.querySelector('strong');
   slides.forEach(s => { const n = s.querySelector('strong'); if (n) n.textContent = statCell(s)?.textContent.trim() ?? ''; });
@@ -278,13 +280,14 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   });
   const notJoined = () => promos().filter(c => c.participation === 'not-joined' && !c.ended);   // ended ones can't be joined
   const rotation = () => {
-    const r = slides.filter(s => s !== joinSlide && promos().find(c => c.id === s.dataset.card)?.participation !== 'not-joined');
+    const r = slides.filter(s => s !== joinSlide && s !== noteSlide && promos().find(c => c.id === s.dataset.card)?.participation !== 'not-joined');
     if (joinSlide && notJoined().length) r.push(joinSlide);
     return r;
   };
   // The card after s in the rotation (s itself may have just left it: then the next one that's still in)
   const nextAfter = s => {
     const r = rotation();
+    if (s === noteSlide) return r.includes(noteBack) ? noteBack : r[0];   // back to the card it interrupted
     if (r.includes(s)) return r[(r.indexOf(s) + 1) % r.length];
     return slides.slice(slides.indexOf(s) + 1).find(x => r.includes(x)) ?? r[0];
   };
@@ -298,6 +301,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   const updateLabel = () => {
     const s = slides[slideIndex];
     if (s === joinSlide) { flOpen.setAttribute('aria-label', 'Join more promotions'); return; }
+    if (s === noteSlide) { flOpen.setAttribute('aria-label', noteSlide.dataset.name); return; }
     const info = ended(s) ? 'ended' : s.classList.contains('is-lowbet') ? `increase bet to ${s.dataset.minBet}`
       : `${s.querySelector('strong').textContent} ${s.querySelector('.fl-open__info span').textContent}`;
     const t = s.querySelector('.fl-open__timer strong').textContent;
@@ -307,6 +311,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   const showSlide = i => {
     const prev = slides[slideIndex], top = slides[i], next = nextAfter(top);
     if (i !== slideIndex) {
+      if (prev === noteSlide) noteRestore = null;   // moved on: nothing to close afterwards
       prev.dataset.pos = 'out';   // slides off to the left, then waits at the back
       setTimeout(() => {
         if (prev.dataset.pos !== 'out') return;
@@ -341,8 +346,10 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   };
   const runSlides = () => {
     clearTimeout(slideTimer); slideTimer = null;
-    if (screen.dataset.lpState === 'compact' && rotation().length > 1 && !winning && !urgent(slides[slideIndex])) {
+    const top = slides[slideIndex];
+    if (screen.dataset.lpState === 'compact' && (rotation().length > 1 || top === noteSlide) && !winning && !urgent(top)) {
       slideTimer = setTimeout(() => {
+        if (top === noteSlide && noteRestore) { setState(noteRestore); return; }   // it opened Compact: close again
         showSlide(slides.indexOf(nextAfter(slides[slideIndex])));
         runSlides();
       }, ended(slides[slideIndex]) ? ENDED_MS : SLIDE_MS);
@@ -370,13 +377,18 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     s.querySelector('.fl-open__timer strong').textContent = mode === 'sec' ? r : mode === 'long' ? hms(r) : '';
     s.querySelector('.fl-open__timer span').textContent = mode === 'long' ? 'REMAINING' : 'SEC';
   };
+  // A text notification widens it the same way, by its own measured width (--own, inline).
   function pillTimer() {
-    const mode = timerMode(slides[slideIndex]);
-    if (!overlay || (overlay.dataset.timer ?? '') === mode) return;
+    const top = slides[slideIndex];
+    if (top === noteSlide) sizeNote();
+    const mode = top === noteSlide ? 'note' : timerMode(top);
+    const extra = mode === 'note' && lpType() === 'floating' ? noteSlide.style.getPropertyValue('--own') : '';
+    if (!overlay || ((overlay.dataset.timer ?? '') === mode && overlay.style.getPropertyValue('--extra') === extra)) return;
     const animate = lpType() === 'floating' && screen.dataset.lpState === 'compact' && !swap && !bounce
       && screen.classList.contains('is-ready') && !reduceMotion.matches;
     const from = animate ? readGeometry() : null;
     if (mode) overlay.dataset.timer = mode; else delete overlay.dataset.timer;
+    if (extra) overlay.style.setProperty('--extra', extra); else overlay.style.removeProperty('--extra');
     if (!animate) return;
     const to = readGeometry();
     const b = bounce = overlay.animate([frame(p => from[p]), frame(p => to[p])],
@@ -426,7 +438,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     const s = slides.find(sl => sl.dataset.card === card.id);
     if (s) applyStatus(s, card, status);
     const top = slides[slideIndex];
-    if (!rotation().includes(top)) showSlide(slides.indexOf(nextAfter(top)));
+    if (top !== noteSlide && !rotation().includes(top)) showSlide(slides.indexOf(nextAfter(top)));
     else {
       slides.forEach(x => { if (x.dataset.pos === '1') delete x.dataset.pos; });
       const next = nextAfter(top);
@@ -552,12 +564,50 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     if (restore && screen.dataset.lpState === 'compact') setState(restore);
     else runSlides();
   }
+  // Text notification (Figma 7345:76703): a one-off message shown as its own summary card for the usual
+  // 7s, then the rotation goes on from the card it interrupted (which gets its full 7s again). Hidden
+  // opens to Compact for it and closes again after; in Full there's nowhere to show it, so it's dropped.
+  // Floating's card hugs the text (min the usual card width), widening the pill like a timer box.
+  function sizeNote() {
+    const box = noteSlide.querySelector('.fl-open__note'), cs = getComputedStyle(noteSlide);
+    const own = lpType() === 'floating'
+      ? Math.max(0, box.offsetWidth + 2 * parseFloat(cs.paddingLeft) - parseFloat(cs.getPropertyValue('--card-w'))) : 0;
+    noteSlide.style.setProperty('--own', `${own}px`);
+  }
+  // Out of Compact (hidden, Full): the note is over; the card it interrupted is on top again, unseen
+  function dropNote() {
+    noteRestore = null;
+    if (slides[slideIndex] !== noteSlide) return;
+    without(noteSlide, 'no-anim', () => delete noteSlide.dataset.pos);
+    slideIndex = slides.indexOf(nextAfter(noteSlide));
+    pillTimer();
+  }
+  function notify(text) {
+    if (!noteSlide || winning || targetState() === 'full') return;
+    noteSlide.querySelector('.fl-open__note').textContent = text;
+    noteSlide.dataset.name = text;
+    clearTimeout(slideTimer); slideTimer = null;
+    if (slides[slideIndex] !== noteSlide) { noteBack = slides[slideIndex]; showSlide(slides.indexOf(noteSlide)); }
+    else { pillTimer(); updateLabel(); }   // already showing one: new text, its 7s start again
+    if (targetState() === 'hidden') { noteRestore = 'hidden'; setState('compact'); }
+    runSlides();
+  }
+  const NOTE_TEXT = 'Waiting for spin to finish';   // Figma's example; notify() takes any text
+
   // The trigger list: active raffles and tournaments only (status from lp:status, min bet included)
   const triggerList = document.getElementById('trigger-list');
   const statusOf = new Map(promos().map(c => [c.id, window.promoCards.resolveStatus(c, true)]));
   function renderTriggers() {
     if (!triggerList) return;
     triggerList.querySelectorAll(':scope > :not(legend)').forEach(el => el.remove());
+    const nb = document.createElement('button');
+    nb.type = 'button';
+    nb.className = 'proto-toggle proto-action proto-trigger';
+    nb.dataset.closesMenu = '';
+    nb.innerHTML = `<span class="proto-trigger__promo">Text notification</span><span>${NOTE_TEXT}</span>`;
+    nb.disabled = winning;
+    nb.addEventListener('click', () => notify(NOTE_TEXT));
+    triggerList.append(nb);
     const active = promos().filter(c => EVENTS[c.icon] && statusOf.get(c.id) === 'active');
     if (!active.length) {
       triggerList.insertAdjacentHTML('beforeend', '<p class="proto-empty">No active raffles or tournaments</p>');
@@ -580,6 +630,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   if (slides.length) {
     showSlide(slides.indexOf(rotation()[0]));
     new MutationObserver(() => {
+      if (screen.dataset.lpState !== 'compact') dropNote();
       if (screen.dataset.lpState === 'compact' && !winning) showSlide(slideIndex);   // reopened / other type: logo first again
       runSlides();
     }).observe(screen, { attributes: true, attributeFilter: ['data-lp-state', 'data-lp-type'] });
@@ -587,7 +638,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   flToggle?.addEventListener('click', () => setState(targetState() === 'compact' ? 'hidden' : 'compact'));
   // Full on the shown summary's card (the join card: the first promo not joined)
   const openShown = () => {
-    const s = slides[slideIndex];
+    const s = slides[slideIndex] === noteSlide ? nextAfter(noteSlide) : slides[slideIndex];   // a note: the card it interrupted
     const card = s === joinSlide ? notJoined()[0]?.id : s?.dataset.card;
     if (card) document.dispatchEvent(new CustomEvent('lp:show-card', { detail: card }));
     setState('full');
