@@ -170,12 +170,39 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
 
   // Compact ↔ Hidden (both types, same logic): the launchpad leaves the way its chevron points — Dropdown up
   // out of the game area, Floating out to the left — the state switches while it's out of view, and the
-  // new look comes back in from that edge with a small overshoot. Only the axis differs per type.
-  const SWAP_OUT_MS = 160, SWAP_IN_MS = 280, SWAP_MS = SWAP_OUT_MS + SWAP_IN_MS;
+  // new look comes back in from that edge with a follow-through: it flies in slightly stretched along the
+  // way it moves, overshoots (Floating 10px, Dropdown 5px) squashing a little, springs back, then settles
+  // (settleIn). A look that sits on the edge (Floating Hidden's tab, Dropdown's strip and its Hidden chevron)
+  // never leaves it: it overshoots by growing from that edge by the same distance, and springs back by
+  // shrinking, thinning across as it stretches and bulging as it shrinks. Only the axis differs per type.
+  const SWAP_OUT_MS = 160, SWAP_IN_MS = 560, SWAP_MS = SWAP_OUT_MS + SWAP_IN_MS;
   const isSwap = (a, b) => a !== b && ['compact', 'hidden'].includes(a) && ['compact', 'hidden'].includes(b);
-  const offEdge = () => (lpType() === 'dropdown'   // just past the edge, shadow included (12px blur + 4px spread)
-    ? `translateY(${-(overlay.offsetTop + overlay.offsetHeight + 16)}px)`
-    : `translateX(${-(overlay.offsetLeft + overlay.offsetWidth + 16)}px)`);
+  const offEdge = (px = false) => {   // just past the edge, shadow included (12px blur + 4px spread)
+    const y = lpType() === 'dropdown';
+    const d = -((y ? overlay.offsetTop + overlay.offsetHeight : overlay.offsetLeft + overlay.offsetWidth) + 16);
+    return px ? d : `translate${y ? 'Y' : 'X'}(${d}px)`;
+  };
+  const settleIn = from => {
+    const y = lpType() === 'dropdown';
+    const transformOrigin = y ? 'center top' : 'left center';   // the edge it comes from
+    const over = y ? 5 : 10;
+    const len = y ? overlay.offsetHeight : overlay.offsetWidth;
+    const onEdge = (y ? overlay.offsetTop : overlay.offsetLeft) <= 0;
+    // offset along the axis, scale along it (stretch > 1 / squash < 1) and across it
+    const f = (d, along, across, easing) => ({
+      transformOrigin, easing,
+      transform: y ? `translateY(${d}px) scaleY(${along}) scaleX(${across})` : `translateX(${d}px) scaleX(${along}) scaleY(${across})`,
+    });
+    // past its place by d: moved (free) or grown from the edge (on the edge)
+    const past = (d, along, across, easing) => (onEdge ? f(0, (len + d) / len, across, easing) : f(d, along, across, easing));
+    return [
+      { ...f(from, 1.05, 0.97, 'cubic-bezier(0.2, 0.6, 0.35, 1)') },
+      { ...past(over, 0.95, onEdge ? 0.96 : 1.04, 'ease-in-out'), offset: 0.4 },
+      { ...past(-over * 0.4, 1.02, onEdge ? 1.02 : 0.99, 'ease-in-out'), offset: 0.66 },
+      { ...past(over * 0.15, 0.995, 1.005, 'ease-in-out'), offset: 0.84 },
+      f(0, 1, 1),
+    ];
+  };
   let swap = null;   // { to, phase: 'out' | 'in' | 'back', anim }
   const endSwap = () => {
     swap?.anim.cancel();
@@ -192,12 +219,11 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
       if (swap !== s) return;
       screen.classList.add('lp-snap');   // out of view: the new look applies at once, no transitions
       applyState(n);
-      const from = offEdge();   // reads the new layout
+      const from = offEdge(true);   // reads the new layout
       screen.classList.remove('lp-snap');
       s.anim.cancel();
       s.phase = 'in';
-      s.anim = overlay.animate([{ transform: from }, { transform: 'none' }],
-        { duration: SWAP_IN_MS, easing: 'cubic-bezier(0.3, 1.3, 0.5, 1)' });
+      s.anim = overlay.animate(settleIn(from), { duration: SWAP_IN_MS });
       s.anim.onfinish = () => { if (swap === s) endSwap(); };
     };
   }
