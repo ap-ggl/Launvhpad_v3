@@ -1100,12 +1100,8 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   // Deck positions 0–2 as transforms: the cards behind sit lower and narrower. Match the css.
   const TY = [0, 8, 16], SX = [1, 362 / 386, 314 / 386];
   const between = (from, to, p) => `translateY(${lerp(TY[from], TY[to], p)}px) scaleX(${lerp(SX[from], SX[to], p)})`;
-  // The swiped-away card, left of the deck: tilted, and lowered by the height the tilt lifts its raised top
-  // corner (half its width × sin angle), so no part rises above the deck and gets cut off at the top
-  const offLeft = x => {
-    const deg = x / 33;
-    return `translateX(${x}px) translateY(${193 * Math.sin(Math.abs(deg) * Math.PI / 180)}px) rotate(${deg}deg)`;
-  };
+  // The swiped-away card, left of the deck: moved straight across, level with the deck (no tilt)
+  const offLeft = x => `translateX(${x}px)`;
   const follow = (d, p) => {
     if (d.mode === 'next') {
       if (d.next) { d.next.style.transform = between(1, 0, p); d.next.style.setProperty('--cover', String(1 - p)); }
@@ -1147,8 +1143,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     }
     d.dx = d.mode === 'next' ? Math.min(0, dx) : Math.max(0, dx);
     if (d.mode === 'next') {
-      const deg = d.dx / 40;   // same lift as offLeft, for the angle used while dragging
-      d.top.style.transform = `translateX(${d.dx}px) translateY(${193 * Math.sin(Math.abs(deg) * Math.PI / 180)}px) rotate(${deg}deg)`;
+      d.top.style.transform = offLeft(d.dx);
     }
     follow(d, Math.min(1, Math.abs(d.dx) / (d.top.offsetWidth / 2)));
   });

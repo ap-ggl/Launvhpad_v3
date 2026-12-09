@@ -1851,7 +1851,7 @@ img { display: block; }
    content is never re-laid out when it moves up — it just scales into place. */
 .promo-list {
   position: relative;
-  height: 100%;   /* not clipped: a swiped card's tilt dips below it (the overlay still clips at the screen) */
+  height: 100%;   /* not clipped (the overlay still clips at the screen) */
   touch-action: pan-y;   /* horizontal drags are the deck swipe (js) */
 }
 .promo-list img { -webkit-user-drag: none; user-select: none; }   /* no native image drag mid-swipe */
