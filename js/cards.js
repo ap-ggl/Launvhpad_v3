@@ -69,7 +69,7 @@
     },
     {
       // Concluded campaign (not in Figma): zeroed timer, greyed icon, only Swap Tickets + Rules
-      id: 'promo-raffles-ended', name: 'Super Raffles (ended)', title: 'Zero Gravity Thrillzz - Super Raffles (Ended)',
+      id: 'promo-raffles-ended', name: 'Super Raffles (ended)', title: 'Zero Gravity Thrillzz - Super Raffles',
       promo: 'zgt', icon: 'raffles', participation: 'ended',
       countdown: { d: '00', h: '00', m: '00', s: '00', label: 'Ended: 01.12.25 23:59' },
       stats: [{ label: 'MY TICKETS', value: '3' }],

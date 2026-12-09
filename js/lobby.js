@@ -135,21 +135,16 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
 
   // Launchpad type + state → data-lp-type / data-lp-state on the screen (?type=, ?state=; Floating by default).
   //   Both types: hidden | small | full (the same names, so both can follow the same behaviour patterns).
-  //   Dropdown: Hidden = 38×28 tab, Small = 28px strip, both drawn over the game (no reserved space).
-  //   Floating: Hidden = chevron tab, Small = the pill with the summary cards. Full is shared.
+  //   Small / Hidden are one pill for both types (.overlay__fl: chevron toggle + summary card deck), drawn
+  //   over the game; only its place, size and the cards' layout differ (css). Full is shared too.
   // CSS animates the overlay between states; content of inactive states is made inert.
   const radios = [...document.querySelectorAll('input[name="lp-state"]')];
   const typeRadios = [...document.querySelectorAll('input[name="lp-type"]')];
-  const stateLayers = {   // Dropdown Hidden / Small, Full (Floating's Hidden / Small: floatLayer)
-    hidden: document.querySelector('.overlay__s0'),
-    small: document.querySelector('.overlay__s1'),
-    full: document.querySelector('.overlay__s3'),
-  };
+  const fullLayer = document.querySelector('.overlay__s3');
   const floatLayer = document.querySelector('.overlay__fl');
   const flToggle = document.querySelector('.fl-toggle');
   const flOpen = document.querySelector('.fl-open');
   const STATES = ['hidden', 'small', 'full'];
-  const s1Hide = document.querySelector('.overlay__s1-hide');
   const HOME = 'small';   // where ✕ from Full lands
   const lpType = () => screen.dataset.lpType || 'dropdown';
   const overlay = document.querySelector('.overlay');
@@ -202,13 +197,11 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     bounce?.cancel();
 
     screen.dataset.lpState = n;
-    const dropdown = lpType() === 'dropdown';
     radios.forEach(r => { r.checked = r.value === n; });
-    Object.entries(stateLayers).forEach(([k, el]) => { if (el) el.inert = k !== n || (k !== 'full' && !dropdown); });
-    if (s1Hide) s1Hide.inert = !dropdown || n !== 'small';
+    if (fullLayer) fullLayer.inert = n !== 'full';
     if (floatLayer) {
-      floatLayer.inert = dropdown || n === 'full';
-      flOpen.inert = dropdown || n !== 'small';
+      floatLayer.inert = n === 'full';
+      flOpen.inert = n !== 'small';
       flToggle.setAttribute('aria-expanded', String(n === 'small'));
       flToggle.setAttribute('aria-label', n === 'small' ? 'Hide launchpad' : 'Show launchpad');
     }
@@ -219,7 +212,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
       animateGeometry({ ...to, height: 0 }, to);
     } else if (prev === 'full' && isPill(n)) {
       retractToTop(from);
-    } else if (!typeFrom && isPill(n) && prev === 'hidden' && n === 'small') {
+    } else if (!typeFrom && prev === 'hidden' && n === 'small') {
       animateGeometry(from, readGeometry(), 0.6, true);   // Hidden → Small: one gentle bounce (user tweak)
     } else {
       animateGeometry(from, readGeometry());
@@ -235,7 +228,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     setState(screen.dataset.lpState, from);
   };
   typeRadios.forEach(r => r.addEventListener('change', () => setType(r.value)));
-  // Floating: chevron toggles Small ↔ Hidden (no timers between states). Small shows one summary card
+  // Small (both types): chevron toggles Small ↔ Hidden (no timers between states). Small shows one summary card
   // per promo the player has joined (incl. ended / not on this game), then — if any promos aren't joined
   // yet — one "Join more promotions" card instead of theirs. They're stacked with the next one peeking
   // out; every 7s while shown the top card slides out left and the next takes its place, looping.
@@ -247,6 +240,10 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     .find(c => c.querySelector('span')?.textContent.trim() === s.dataset.stat)?.querySelector('strong');
   slides.forEach(s => { const n = s.querySelector('strong'); if (n) n.textContent = statCell(s)?.textContent.trim() ?? ''; });
   const promos = () => window.promoCards?.list || [];
+  slides.forEach(s => {   // Dropdown shows each card's full title (as on the Full card)
+    const name = s.querySelector('.fl-open__name');
+    if (name) name.textContent = promos().find(c => c.id === s.dataset.card)?.title ?? '';
+  });
   const notJoined = () => promos().filter(c => c.participation === 'not-joined');
   const rotation = () => {
     const r = slides.filter(s => s !== joinSlide && promos().find(c => c.id === s.dataset.card)?.participation !== 'not-joined');
@@ -295,7 +292,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   };
   const runSlides = () => {
     clearTimeout(slideTimer); slideTimer = null;
-    if (screen.dataset.lpState === 'small' && lpType() === 'floating' && rotation().length > 1 && !winning) {
+    if (screen.dataset.lpState === 'small' && rotation().length > 1 && !winning) {
       slideTimer = setTimeout(() => {
         showSlide(slides.indexOf(nextAfter(slides[slideIndex])));
         runSlides();
@@ -305,7 +302,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   // A summary's look from its promo's status: LowBet (red, "Increase bet to …") or Ended (grey, "ENDED")
   const applyStatus = (s, card, status) => {
     s.dataset.minBet = card.minBet;
-    s.querySelector('.fl-open__lowbet').innerHTML = `INCREASE BET TO<br>${card.minBet}`;
+    s.querySelector('.fl-open__lowbet').innerHTML = `INCREASE BET TO <br>${card.minBet}`;   // one line in Dropdown (css)
     s.classList.toggle('is-lowbet', status === 'lowbet');
     s.classList.toggle('is-ended', status === 'ended');
   };
@@ -332,13 +329,12 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   // Prototype "Triggers": one button per active (joined, on this game, min bet met) raffle or tournament
   // promo, rebuilt whenever participation changes (lp:status). Each plays that promo's value going up:
   //   Raffles: Grant Ticket, MY TICKETS +1. Tournament: Advance Position, MY POSITION one place closer to 1st.
-  //   Floating: Small shows that promo's summary (Hidden opens to Small for the sequence), then
-  //   celebrate() plays on it: the logo / icon box fades out, the card glows gold, particles fly from
-  //   there into the number inside the card, the number bounces and changes, and the box fades back in.
-  //   Dropdown (to be brought up to par with Floating): Small shows that promo's message and the value
-  //   changes; Hidden just changes the value. The new value shows everywhere (Floating summary, Dropdown
-  //   message, the card's stats). Floating: after a 4s hold the launchpad goes back to the state it was
-  //   opened from. In Full the value just changes.
+  //   Both types: Small shows that promo's summary (Hidden opens to Small for the sequence), then
+  //   celebrate() plays on it: what's on the left of the card fades out (Floating: the logo / icon box,
+  //   Dropdown: the name), the card glows gold, particles fly from there into the number inside the card,
+  //   the number bounces and changes, and the faded part comes back. The new value shows on the summary
+  //   and the card's stats. After a 4s hold the launchpad goes back to the state it was opened from.
+  //   In Full the value just changes.
   const wait = ms => new Promise(r => setTimeout(r, ms));
   function particles(fx, toX, toY, duration, spawn, N = 18) {
     for (let k = 0; k < N; k++) {
@@ -359,7 +355,6 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
       anim.onfinish = anim.oncancel = () => p.remove();
     }
   }
-  const fromMark = () => ({ x0: 6 + Math.random() * 38, y0: 6 + Math.random() * 36 });           // Small: the icon box
   // Per promo type: the stat a trigger changes and how
   const EVENTS = {
     raffles: { stat: 'MY TICKETS', action: 'Grant Ticket', next: v => v + 1 },
@@ -375,7 +370,6 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     cell.textContent = next;
     slides.forEach(sl => { if (sl.dataset.card === card.id && sl.dataset.stat === ev.stat) sl.querySelector('strong').textContent = next; });
     updateLabel();
-    syncMsgs();
     renderTriggers();   // a tournament at 1st has nowhere to go
   };
   const FLY = 900;
@@ -385,9 +379,10 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     { transform: 'scale(0.95)', offset: 0.75 },
     { transform: 'scale(1)' },
   ], { duration: 450, easing: 'ease-out' });
-  // A summary card's value going up (the basis for every such event): the logo / icon box fades out,
-  // particles fly from where it was into the value, inside the card; the value bounces and update()
-  // changes it at the top of the bounce; then the box fades back in.
+  // A summary card's value going up (the basis for every such event): the part on the left of the card
+  // fades out (Floating: logo / icon box, Dropdown: the name), particles fly from where it was into the
+  // value, inside the card; the value bounces and update() changes it at the top of the bounce; then
+  // the faded part comes back.
   async function celebrate(slide, update) {
     if (reduceMotion.matches) { update(); return; }
     const num = slide.querySelector('.fl-open__info strong');
@@ -399,8 +394,17 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     slide.append(fx);
     await wait(250);   // box faded out
     const r = target.getBoundingClientRect(), box = fx.getBoundingClientRect();
+    const src = slide.querySelector(lpType() === 'dropdown' ? '.fl-open__name' : '.fl-open__mark').getBoundingClientRect();
     const scale = box.width / fx.offsetWidth || 1;   // the phone screen may be scaled
-    particles(fx, (r.left + r.width / 2 - box.left) / scale, (r.top + r.height / 2 - box.top) / scale, FLY, fromMark, 18);
+    const at = (v, o) => (v - o) / scale;
+    // Start anywhere in the faded part (the particle is up to 12px); at least 20px tall around its middle,
+    // so a one-line name (Dropdown) still gives the particles some height
+    const h = Math.max(src.height / scale, 20), y = at(src.top + src.height / 2, box.top) - h / 2;
+    const from = () => ({
+      x0: at(src.left, box.left) + Math.random() * Math.max(0, src.width / scale - 12),
+      y0: y + Math.random() * (h - 12),
+    });
+    particles(fx, at(r.left + r.width / 2, box.left), at(r.top + r.height / 2, box.top), FLY, from, 18);
     await wait(FLY * 1.25);
     pop(num);
     await wait(180);   // value changes at the top of the bounce
@@ -412,14 +416,8 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   async function trigger(card) {
     const slide = slides.find(sl => sl.dataset.card === card.id);
     if (winning) return;
-    const st = screen.dataset.lpState, floating = lpType() === 'floating';
-    if (st === 'full' || (floating && !slide)) { advance(card); return; }
-    if (!floating) {
-      const m = msgs.findIndex(x => x.dataset.card === card.id);
-      if (st === 'small' && m >= 0) { showMsg(m); runMsgs(); }
-      advance(card);
-      return;
-    }
+    const st = screen.dataset.lpState;
+    if (st === 'full' || !slide) { advance(card); return; }
     winning = true;
     renderTriggers();   // greyed out until the sequence (incl. the 4s hold) ends
     let restore = null;
@@ -434,7 +432,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     await wait(4000);
     winning = false;
     renderTriggers();
-    if (restore && screen.dataset.lpState === 'small' && lpType() === 'floating') setState(restore);
+    if (restore && screen.dataset.lpState === 'small') setState(restore);
     else runSlides();
   }
   // The trigger list: active raffles and tournaments only (status from lp:status, min bet included)
@@ -465,30 +463,24 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   if (slides.length) {
     showSlide(slides.indexOf(rotation()[0]));
     new MutationObserver(() => {
-      if (screen.dataset.lpState === 'small' && lpType() === 'floating' && !winning) showSlide(slideIndex);   // reopened: logo first again
+      if (screen.dataset.lpState === 'small' && !winning) showSlide(slideIndex);   // reopened / other type: logo first again
       runSlides();
     }).observe(screen, { attributes: true, attributeFilter: ['data-lp-state', 'data-lp-type'] });
   }
   flToggle?.addEventListener('click', () => setState(screen.dataset.lpState === 'small' ? 'hidden' : 'small'));
-  flOpen?.addEventListener('click', () => {
+  // Full on the shown summary's card (the join card: the first promo not joined)
+  const openShown = () => {
     const s = slides[slideIndex];
     const card = s === joinSlide ? notJoined()[0]?.id : s?.dataset.card;
     if (card) document.dispatchEvent(new CustomEvent('lp:show-card', { detail: card }));
     setState('full');
-  });
-  // In-screen navigation: tapping the Dropdown Small strip opens Full on the shown message's card; the ✕ in
-  // Full collapses to Small.
-  stateLayers.small?.addEventListener('click', () => {
-    const card = msgs[msgIndex]?.dataset.card;
-    if (card) document.dispatchEvent(new CustomEvent('lp:show-card', { detail: card }));
-    setState('full');
-  });
-  // Dropdown Hidden: the ✕ on the Small strip hides it; the Hidden tab brings Small back
-  s1Hide?.addEventListener('click', () => setState('hidden'));
-  stateLayers.hidden?.addEventListener('click', () => setState('small'));
+  };
+  flOpen?.addEventListener('click', openShown);
+  // The ✕ in Full collapses to Small (below).
 
-  // Vertical swipe gestures (touch, pen or mouse drag): swipe down on the Dropdown Small strip → Full. Fires once the gesture passes the threshold and is clearly vertical; the click
-  // that ends a swipe is swallowed so it doesn't also open the launchpad.
+  // Vertical swipe gestures (touch, pen or mouse drag): swipe down on the Dropdown Small cards → Full (it
+  // hangs from the top edge, so pulling it down opens it). Fires once the gesture passes the threshold and
+  // is clearly vertical; the click that ends a swipe is swallowed so it doesn't also open Full on its card.
   function onSwipe(el, direction, action, threshold = 30) {
     if (!el) return;
     let start = null, fired = false;
@@ -506,37 +498,9 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     window.addEventListener('pointercancel', () => { start = null; });
     el.addEventListener('click', e => { if (fired) { e.stopPropagation(); e.preventDefault(); fired = false; } }, true);
   }
-  // Dropdown Small strip: one message per promo card (campaign name + key stat + icon), cycling every 4s
-  // while shown and resuming where it left off, like the Floating Small summaries. The promo
-  // background follows the shown message; tapping opens Full on that message's card.
-  const s1 = stateLayers.small;
-  const msgs = [...(s1?.querySelectorAll('.s1-msg') || [])];
-  let msgIndex = 0, msgTimer = null;
-  // Cross-fade: the incoming message fades in while the outgoing one fades out (css .s1-msg)
-  const showMsg = i => {
-    msgs.forEach((m, k) => m.classList.toggle('is-shown', k === i));
-    msgIndex = i;
-    const m = msgs[i], stat = m.querySelector('.s1-msg__stat');
-    s1.dataset.promo = m.dataset.promo || 'none';   // the hint has no campaign: its background fades out
-    s1.setAttribute('aria-label', `Open ${m.dataset.name}${stat ? `: ${stat.textContent.trim().toLowerCase()}` : ''}`);
-  };
-  function syncMsgs() {
-    msgs.forEach(m => { if (m.dataset.card) m.querySelector('strong').textContent = statCell(m)?.textContent.trim() ?? ''; });
-    if (msgs.length) showMsg(msgIndex);   // refresh the label
-  }
-  const runMsgs = () => {
-    clearInterval(msgTimer); msgTimer = null;
-    if (screen.dataset.lpState === 'small' && lpType() === 'dropdown' && msgs.length > 1) {
-      msgTimer = setInterval(() => showMsg((msgIndex + 1) % msgs.length), 4000);
-    }
-  };
-  syncMsgs();
-  new MutationObserver(runMsgs).observe(screen, { attributes: true, attributeFilter: ['data-lp-state', 'data-lp-type'] });
-  runMsgs();   // page may load straight into Dropdown Small
-
-
-  const toFull = () => { if (screen.dataset.lpState !== 'full') setState('full'); };
-  onSwipe(stateLayers.small, 'down', toFull);
+  onSwipe(flOpen, 'down', () => {
+    if (lpType() === 'dropdown' && screen.dataset.lpState === 'small') openShown();   // same as a tap
+  });
   document.querySelectorAll('.card-title__close').forEach(btn => btn.addEventListener('click', () => setState(HOME)));
   // Floating + Small by default (user choice); ?type=dropdown, ?state=hidden|small|full (both types)
   const startType = params.get('type') === 'dropdown' ? 'dropdown' : 'floating';

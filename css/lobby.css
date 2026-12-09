@@ -447,104 +447,6 @@ img { display: block; }
   transition: opacity var(--lp-dur) var(--lp-ease);
 }
 .overlay__bg--s3 { background: rgba(0, 0, 0, 0.75); }
-.overlay__bg--s1 {
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.75) 0%, rgba(var(--lp-tint-rgb), 0.75) 88.942%, rgba(var(--lp-tint-rgb), 0.25) 100%);
-}
-
-/* Dropdown Small strip content */
-.overlay__s1 {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 1;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6px 0;
-  opacity: 0;
-  transform: translateY(-10px);
-  transition: opacity var(--lp-out-dur) ease, transform var(--lp-out-dur) ease;
-}
-.overlay__s1 { width: 100%; }
-/* Swipe zones (js/lobby.js onSwipe): stop the browser using vertical drags for page scroll /
-   pull-to-refresh. */
-.overlay__s1 { touch-action: none; }
-/* Alternating messages: the shown one sits in place, the hidden one waits below and the
-   outgoing one leaves upwards, so each swap reads as a short upward roll. */
-.s1-msg {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;   /* campaign name left, stat right (Figma 7189:52592) */
-  padding: 0 38px;                  /* clear of the ✕ (8 + 20 + 10) and the icon (10 + 20 + 8) */
-  opacity: 0;
-  transition: opacity 0.4s ease;   /* messages cross-fade (user: subtler than the old roll) */
-}
-.s1-msg.is-shown { opacity: 1; }
-.s1-msg--hint { justify-content: center; }
-.s1-msg > span {
-  font-size: 14px;
-  font-weight: 300;   /* Figma Light 14 */
-  line-height: 0.711;
-  white-space: nowrap;
-}
-.s1-msg__stat strong { font-weight: inherit; }
-/* Promo photo fading in towards the bottom of the strip (Figma mask 7189:52597: 0 at 25% → 75% at the bottom) */
-.s1-bg {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 25%, rgba(0, 0, 0, 0.75) 99.52%);
-  mask-image: linear-gradient(to bottom, transparent 25%, rgba(0, 0, 0, 0.75) 99.52%);
-}
-.s1-bg img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity 0.4s ease;
-}
-.overlay__s1[data-promo="rb"] .s1-bg [data-promo="rb"],
-.overlay__s1[data-promo="zgt"] .s1-bg [data-promo="zgt"] { opacity: 1; }
-.overlay__s1-icon {
-  position: absolute;
-  right: 8px;   /* Figma moved it to the right (7188:52297) */
-  top: 4px;
-  width: 20px;
-  height: 20px;
-}
-
-/* Dropdown Small hide button: the 20px ✕ at the strip's left (Figma 7188:52202) → Hidden */
-.overlay__s1-hide,
-.overlay__s0 {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 2;
-  width: 38px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  opacity: 0;
-  transform: translateY(-10px);
-  transition: opacity var(--lp-out-dur) ease, transform var(--lp-out-dur) ease;
-}
-.overlay__s1-hide img,
-.overlay__s0 img { display: block; }
-.overlay__s1-hide { width: 36px; }   /* 8px padding either side of the ✕, as in Figma */
-.screen[data-lp-type="dropdown"][data-lp-state="small"] .overlay__s1-hide,
-.screen[data-lp-type="dropdown"][data-lp-state="hidden"] .overlay__s0 { opacity: 1; transform: none; }
-
 /* Full content: fixed to the Full size (the game area) and centred, so it keeps its
    layout while the overlay shrinks around it; it slides up + fades when leaving Full.
    12px above and below the content; the deck dots sit under the cards. */
@@ -572,36 +474,12 @@ img { display: block; }
   transform: translate(-50%, 0);
 }
 
-/* --- Dropdown Small (Figma Launchpad_Stage1): 28px strip drawn over the game --- */
-.screen[data-lp-type="dropdown"][data-lp-state="small"] .overlay {
-  left: 4px;
-  right: 4px;
-  height: 28px;
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
-}
-.screen[data-lp-type="dropdown"][data-lp-state="small"] .overlay__bg--s1 { opacity: 1; }
-.screen[data-lp-type="dropdown"][data-lp-state="small"] .overlay__s1 {
-  opacity: 1;
-  transform: none;
-}
+/* --- Small + Hidden, both types: the overlay becomes a grey glass pill holding the chevron toggle and the
+   summary card deck (.overlay__fl). Shared: glass, shadow, toggle, deck behaviour, card look, statuses,
+   celebrate. Per type: the pill's place and size, the chevron's direction and the cards' layout
+   (deck geometry via --card-* on .overlay__fl). Floating first, Dropdown below. ---
 
-/* --- Dropdown Hidden (Figma Launchpad_Hidden 5908:195965): 38×28 tab, inset 4px --- */
-.screen[data-lp-type="dropdown"][data-lp-state="hidden"] .overlay {
-  left: 4px;
-  right: calc(100% - 42px);
-  height: 28px;
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
-}
-.overlay__bg--s0 {
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.5) 0%, rgba(var(--lp-tint-rgb), 0.5) 49.519%, rgba(var(--lp-tint-rgb), 0) 100%);
-}
-.screen[data-lp-type="dropdown"][data-lp-state="hidden"] .overlay__bg--s0 { opacity: 1; }
-
-/* --- Floating type: Small + Hidden (Figma "launchpad Floating" 7181:18029) ---
+   Floating (Figma "launchpad Floating" 7181:18029)
    The overlay itself becomes the floating pill (58px tall, 5px from the game area top: container
    y 1 + 4px padding). Small = 136px wide (Figma "LauchpadCards_Compact_Side" 7307:53119 is 135; +1 so the
    next card's edge clears the pill's rounded corner by 2px), inset 4px, 12px radius, grey glass, no stroke.
@@ -619,15 +497,15 @@ img { display: block; }
   backdrop-filter: none;
   box-shadow: 0 2px 12px 4px rgba(0, 0, 0, 0.5);
 }
-.screen[data-lp-type="floating"][data-lp-state="small"] .overlay::after,
-.screen[data-lp-type="floating"][data-lp-state="hidden"] .overlay::after { box-shadow: none; }
+.screen[data-lp-state="small"] .overlay::after,
+.screen[data-lp-state="hidden"] .overlay::after { box-shadow: none; }
 .overlay__bg--fl {
   background: rgba(128, 128, 128, 0.25);
   -webkit-backdrop-filter: blur(15px);
   backdrop-filter: blur(15px);
 }
-.screen[data-lp-type="floating"][data-lp-state="small"] .overlay__bg--fl,
-.screen[data-lp-type="floating"][data-lp-state="hidden"] .overlay__bg--fl { opacity: 1; }
+.screen[data-lp-state="small"] .overlay__bg--fl,
+.screen[data-lp-state="hidden"] .overlay__bg--fl { opacity: 1; }
 .screen[data-lp-type="floating"][data-lp-state="hidden"] .overlay {
   left: 0;
   right: calc(100% - 20px);
@@ -635,6 +513,15 @@ img { display: block; }
 }
 
 .overlay__fl {
+  /* Deck geometry (Floating; Dropdown overrides): card size, radius, how far the next card peeks out
+     on the right and how much shorter it is */
+  --card-w: 107px;
+  --card-h: 56px;
+  --card-r: 11px;
+  --card-pad: 5px;
+  --card-gap: 3px;
+  --peek: 3px;
+  --peek-scale: calc(54 / 56);
   position: absolute;
   top: 0;
   left: 0;
@@ -647,8 +534,8 @@ img { display: block; }
   transform: translateY(-10px);
   transition: opacity var(--lp-out-dur) ease, transform var(--lp-out-dur) ease;
 }
-.screen[data-lp-type="floating"][data-lp-state="small"] .overlay__fl,
-.screen[data-lp-type="floating"][data-lp-state="hidden"] .overlay__fl { opacity: 1; transform: none; }
+.screen[data-lp-state="small"] .overlay__fl,
+.screen[data-lp-state="hidden"] .overlay__fl { opacity: 1; transform: none; }
 /* Full retracting to the top (js/lobby.js retractToTop): pill look + content stay hidden until it's done */
 .screen.lp-pill-wait .overlay__fl,
 .screen.lp-pill-wait .overlay__bg--fl { opacity: 0; transition: none; }
@@ -676,14 +563,14 @@ img { display: block; }
   height: 20px;
   transition: transform var(--lp-dur) var(--lp-ease);
 }
-.screen[data-lp-type="floating"][data-lp-state="hidden"] .fl-toggle { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25)); }
+.screen[data-lp-state="hidden"] .fl-toggle { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25)); }
 /* Hidden: tap area twice the 20px tab (user request), reaching past the pill to the right. The
    overlay stops clipping so the extension can take taps; Small's content is dropped at once so
    nothing shows outside the shrinking pill. */
-.screen[data-lp-type="floating"][data-lp-state="hidden"]:not(.lp-pill-wait) .overlay { overflow: visible; }
-.screen[data-lp-type="floating"][data-lp-state="hidden"] .overlay__fl { pointer-events: none; }   /* only the toggle takes taps */
-.screen[data-lp-type="floating"][data-lp-state="hidden"] .fl-toggle { pointer-events: auto; }
-.screen[data-lp-type="floating"][data-lp-state="hidden"] .fl-toggle::before {
+.screen[data-lp-state="hidden"]:not(.lp-pill-wait) .overlay { overflow: visible; }
+.screen[data-lp-state="hidden"] .overlay__fl { pointer-events: none; }   /* only the toggle takes taps */
+.screen[data-lp-state="hidden"] .fl-toggle { pointer-events: auto; }
+.screen[data-lp-state="hidden"] .fl-toggle::before {
   content: "";
   position: absolute;
   inset: 0 -20px 0 0;
@@ -695,15 +582,15 @@ img { display: block; }
   right: -2.5px;
   transition: opacity var(--lp-dur) var(--lp-ease);
 }
-.screen[data-lp-type="floating"][data-lp-state="hidden"] .fl-toggle__divider { opacity: 0; transition: none; }
+.screen[data-lp-state="hidden"] .fl-toggle__divider { opacity: 0; transition: none; }
 .overlay__fl .fl-open {
   position: relative;
   flex: none;
-  width: 110px;   /* Figma "Frame 2274" 7308:54516: 107px card + 3px of the next one peeking out */
-  height: 56px;
+  width: calc(var(--card-w) + var(--peek));   /* Figma "Frame 2274": the card + the next one peeking out */
+  height: var(--card-h);
   transition: opacity var(--lp-dur) var(--lp-ease);
 }
-.screen[data-lp-type="floating"][data-lp-state="hidden"] .fl-open { opacity: 0; transition: none; }
+.screen[data-lp-state="hidden"] .fl-open { opacity: 0; transition: none; }
 
 /* Value going up on a summary card (js/lobby.js celebrate, e.g. "Grant Ticket"): the logo / icon box
    fades out and gold particles fly from there into the number, inside the card (clipped to it) */
@@ -737,7 +624,7 @@ img { display: block; }
 }
 
 /* Summary cards (Figma "promo_Info" 7307:53123), a small deck like the Full view's: data-pos (js/lobby.js)
-   0 = shown, 1 = next, peeking 3px out on the right and 2px shorter, "out" = sliding off to the left
+   0 = shown, 1 = next, peeking out on the right (--peek, Floating also 2px shorter), "out" = sliding off to the left
    (clipped at the divider), anything else waits invisible behind at the "next" spot. */
 .fl-open__slides {
   position: absolute;   /* cuts the outgoing card at the left edge; 8px spare elsewhere for the shadows */
@@ -753,19 +640,19 @@ img { display: block; }
   top: 8px;
   left: 0;
   z-index: 0;
-  width: 107px;
-  height: 56px;
+  width: var(--card-w);
+  height: var(--card-h);
   display: flex;
   align-items: center;
-  gap: 3px;
-  padding: 5px;   /* Figma: 4px padding inside the 1px stroke */
-  border-radius: 11px;
+  gap: var(--card-gap);
+  padding: var(--card-pad);   /* Figma padding + the 1px stroke (strokes included in layout) */
+  border-radius: var(--card-r);
   background: linear-gradient(to right, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.5));
   box-shadow: inset 0 0 0 1px var(--accent-1-dark), 0 0 4px rgba(0, 0, 0, 0.25);
   -webkit-backdrop-filter: blur(15px);
   backdrop-filter: blur(15px);
   opacity: 0;
-  transform: translateX(3px) scaleY(calc(54 / 56));
+  transform: translateX(var(--peek)) scaleY(var(--peek-scale));
   transition: transform var(--fl-move), opacity var(--fl-move);
 }
 /* Only the shown (or outgoing) card's content is visible; the card underneath is just its edge, and its
@@ -774,11 +661,12 @@ img { display: block; }
 .fl-slide:is([data-pos="0"], [data-pos="out"]) > * { opacity: 1; }
 .fl-slide[data-pos="0"] { z-index: 2; opacity: 1; transform: none; }
 .fl-slide[data-pos="1"] { z-index: 1; opacity: 1; }
-.fl-slide[data-pos="out"] { z-index: 3; opacity: 1; transform: translateX(-111px); }
+.fl-slide[data-pos="out"] { z-index: 3; opacity: 1; transform: translateX(calc(-1 * var(--card-w) - 4px)); }
 .fl-slide.no-anim,
 .fl-slide.no-anim > *,
 .fl-slide.no-fade :is(.fl-open__logo, .fl-open__icon) { transition: none; }
 
+.fl-open__name { display: none; }   /* Dropdown only */
 /* Campaign logo and promo icon share one box: logo for the first 3s of a summary (.is-logo, js), then a
    1s fade to the 33px white icon (Figma "2_PromoIcon" 49×46, 8px padding) */
 .fl-open__mark {
@@ -851,12 +739,76 @@ img { display: block; }
   color: var(--white);
 }
 
+/* Dropdown (Figma "LauchpadCards_Compact_Top" 7332:76264): the pill is a 28px strip across the top, inset 4px,
+   bottom corners 8px; chevron up (collapse) + divider, then the deck: 356×26 cards (promo name, number +
+   label, 20px icon), the next one peeking 5px out on the right at full height. Hidden shrinks it to the
+   chevron alone (pointing down), like Floating's. No campaign logo: the name says it (the logo phase is off). */
+.screen[data-lp-type="dropdown"][data-lp-state="small"] .overlay,
+.screen[data-lp-type="dropdown"][data-lp-state="hidden"] .overlay {
+  left: 4px;
+  right: 4px;
+  height: 28px;
+  border-radius: 0 0 8px 8px;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 2px 12px 4px rgba(0, 0, 0, 0.5);
+}
+.screen[data-lp-type="dropdown"][data-lp-state="hidden"] .overlay { right: calc(100% - 32px); }   /* 4 + 20 + 4 */
+.screen[data-lp-type="dropdown"] .overlay__fl {
+  --card-w: 356px;
+  --card-h: 26px;
+  --card-r: 7px;
+  --card-pad: 3px 5px;   /* Figma 2px / 4px + the 1px stroke */
+  --card-gap: 4px;
+  --peek: 5px;
+  --peek-scale: 1;
+  right: 0;
+  height: 28px;
+  padding-left: 4px;
+  gap: 8px;   /* Figma: chevron 4–24, divider 28, cards from 32 */
+}
+.screen[data-lp-type="dropdown"] .fl-toggle { height: 26px; }
+.screen[data-lp-type="dropdown"] .fl-open { touch-action: none; }   /* swipe down → Full (js onSwipe) */
+.screen[data-lp-type="dropdown"] .fl-toggle__chevron { transform: rotate(90deg); }   /* Figma "Icon - Chevron Up" */
+.screen[data-lp-type="dropdown"][data-lp-state="hidden"] .fl-toggle__chevron { transform: rotate(-90deg); }
+.screen[data-lp-type="dropdown"] .fl-toggle__divider { top: 3px; right: -4.5px; height: 20px; }
+.screen[data-lp-type="dropdown"] .fl-open__name {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 300;
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--white);
+}
+.screen[data-lp-type="dropdown"] .fl-open__mark { order: 1; width: 20px; height: 20px; }
+.screen[data-lp-type="dropdown"] .fl-open__icon { width: 20px; height: 20px; opacity: 1; }
+.screen[data-lp-type="dropdown"] .fl-open__logo { display: none; }
+.screen[data-lp-type="dropdown"] .fl-open__info {
+  width: auto;
+  height: 20px;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+}
+.screen[data-lp-type="dropdown"] .fl-open__info :is(strong, span) { font-size: 14px; font-weight: 400; line-height: 1; }
+.screen[data-lp-type="dropdown"] .fl-open__info br { display: none; }   /* LowBet text on one line */
+.screen[data-lp-type="dropdown"] .fl-open__info .fl-open__lowbet { white-space: nowrap; }
+/* Join card (Figma 7338:76566): the green box fills the card, 2px padding all round (+ the stroke), 4px radius */
+.screen[data-lp-type="dropdown"] .fl-slide--join { padding: 3px; }
+.screen[data-lp-type="dropdown"] .fl-open__join { width: 100%; height: 20px; border-radius: 4px; }
+.screen[data-lp-type="dropdown"] .fl-open__join br { display: none; }
+/* Celebrate: the name fades (it's on the left, where the particles start) and the icon stays */
+.screen[data-lp-type="dropdown"] .fl-slide.is-collecting .fl-open__mark { opacity: 1; }
+.screen[data-lp-type="dropdown"] .fl-slide.is-collecting .fl-open__name { opacity: 0; transition: opacity 0.25s ease; }
+
 /* Incoming content (any state) bounces in on the same curve as the size change */
-.screen[data-lp-type="floating"][data-lp-state="small"] .overlay__fl,
-.screen[data-lp-type="floating"][data-lp-state="hidden"] .overlay__fl,
-.screen[data-lp-type="dropdown"][data-lp-state="hidden"] .overlay__s0,
-.screen[data-lp-type="dropdown"][data-lp-state="small"] .overlay__s1-hide,
-.screen[data-lp-type="dropdown"][data-lp-state="small"] .overlay__s1,
+.screen[data-lp-state="small"] .overlay__fl,
+.screen[data-lp-state="hidden"] .overlay__fl,
 .screen[data-lp-state="full"] .overlay__s3 {
   transition:
     opacity calc(var(--lp-in-dur) * 0.5) ease var(--lp-in-delay),
@@ -1917,8 +1869,6 @@ img { display: block; }
   .screen.is-ready .promo-section,
   .screen.is-ready .info-handle,
   .promo-main > *,
-  .s1-msg,
-  .s1-bg img,
   .fl-slide,
   .fl-slide > *,
   .fl-open__logo,

@@ -54,52 +54,14 @@
     <section class="game-area" data-node-id="5908:195962">
       <img class="game-area__game" id="game-texture" src="assets/games/amazing-link-bounty-wanted.png" alt="" data-node-id="5908:195964">
 
-      <!-- Launchpad: one element that morphs between states (data-lp-state on .screen).
-           Stage1 = 5908:195965 (28px strip), Stage3 = 5908:195986 (full promo overlay). -->
+      <!-- Launchpad: one element that morphs between states (data-lp-state on .screen) and types (data-lp-type).
+           Small / Hidden = the pill below (.overlay__fl), Full = 5908:195986 (full promo overlay). -->
       <div class="overlay" data-node-id="5908:195986">
         <div class="overlay__bg overlay__bg--s3" aria-hidden="true"></div>
-        <div class="overlay__bg overlay__bg--s1" aria-hidden="true"></div>
-        <div class="overlay__bg overlay__bg--s0" aria-hidden="true"></div>
         <div class="overlay__bg overlay__bg--fl" aria-hidden="true"></div>
 
-        <!-- Dropdown Hidden (Figma Launchpad_Hidden 5908:195965): 38×28 tab, tap → Small -->
-        <button class="overlay__s0" type="button" aria-label="Show launchpad" data-node-id="5908:195965">
-          <img src="assets/icons/chevron-down-22.svg" width="22" height="22" alt="">
-        </button>
-
-        <!-- Dropdown Small: collapsed strip over the game (Figma Launchpad_Stage1 7188:52200) — tap to open Full on
-             the shown promo's card; the ✕ at the left hides it (Hidden, separate button laid over the strip).
-             One message per promo card (campaign name + its key stat + icon), cycling every 4s like the
-             Floating Small summaries (js/lobby.js); numbers are copied from the card's stats cell (data-stat). -->
-        <button class="overlay__s1" type="button" aria-label="Open Rewards Burst" data-promo="rb" data-node-id="7188:52200">
-          <span class="s1-bg" aria-hidden="true">
-            <img data-promo="rb" src="assets/promo-banner-bg-2.jpg" alt="">
-            <img data-promo="zgt" src="assets/promo-banner-bg-1.jpg" alt="">
-          </span>
-          <span class="s1-msg is-shown" data-card="promo-raffles" data-stat="MY TICKETS" data-promo="rb" data-name="Rewards Burst Super Raffles">
-            <span class="s1-msg__name">Rewards Burst</span><span class="s1-msg__stat"><strong></strong> Tickets</span>
-            <span class="overlay__s1-icon mono-ico" data-icon="raffles" aria-hidden="true"></span>
-          </span>
-          <span class="s1-msg" data-card="promo-tournament" data-stat="MY POSITION" data-promo="rb" data-name="Rewards Burst Tournament">
-            <span class="s1-msg__name">Rewards Burst</span><span class="s1-msg__stat">Position <strong></strong></span>
-            <span class="overlay__s1-icon mono-ico" data-icon="trophy" aria-hidden="true"></span>
-          </span>
-          <span class="s1-msg" data-card="promo-prizedrops" data-stat="PRIZES LEFT" data-promo="rb" data-name="Rewards Burst Prize Drops">
-            <span class="s1-msg__name">Rewards Burst</span><span class="s1-msg__stat"><strong></strong> Prizes</span>
-            <span class="overlay__s1-icon mono-ico" data-icon="box" aria-hidden="true"></span>
-          </span>
-          <span class="s1-msg" data-card="promo-raffles-ended" data-stat="MY TICKETS" data-promo="zgt" data-name="Zero Gravity Thrillzz Super Raffles (ended)">
-            <span class="s1-msg__name">Zero Gravity Thrillzz</span><span class="s1-msg__stat"><strong></strong> Tickets</span>
-            <span class="overlay__s1-icon mono-ico" data-icon="raffles" aria-hidden="true"></span>
-          </span>
-          <!-- Hint, last in the rotation: no campaign, so the promo background fades out while it shows -->
-          <span class="s1-msg s1-msg--hint" data-name="launchpad"><span>Tap or swipe down to open</span></span>
-        </button>
-        <button class="overlay__s1-hide" type="button" aria-label="Hide launchpad" data-node-id="7188:52202">
-          <img src="assets/icons/close-20.svg" width="20" height="20" alt="">
-        </button>
-
-        <!-- Floating type, Small + Hidden (Figma "LauchpadCards_Compact_Side" 7307:53119; Hidden 7181:19564).
+        <!-- Small + Hidden, both types: Floating = Figma "LauchpadCards_Compact_Side" 7307:53119 (Hidden 7181:19564),
+             Dropdown = "LauchpadCards_Compact_Top" 7332:76264 (same markup, laid out by css per type).
              Chevron toggles Small ↔ Hidden; the rest of Small opens Full. -->
         <div class="overlay__fl" data-node-id="7307:53119">
           <button class="fl-toggle" type="button" aria-label="Hide launchpad" aria-expanded="true" data-node-id="7307:53120">
@@ -110,10 +72,12 @@
                peeks out on the right. Every 7s the top card slides out left and the next takes its place
                (js/lobby.js, data-pos). The number is copied from the card's stats cell named in data-stat;
                tapping opens Full on data-card. Campaign logo and promo icon share one box: logo for the
-               first 3s, then the icon fades in over 1s (.is-logo on the slide). -->
+               first 3s, then the icon fades in over 1s (.is-logo on the slide; Floating only). The name
+               (the card's title, js) shows in Dropdown only. -->
           <button class="fl-open" type="button" aria-label="Open Super Raffles" data-node-id="7308:54516">
             <span class="fl-open__slides" aria-hidden="true">
               <span class="fl-slide" data-card="promo-raffles" data-stat="MY TICKETS" data-promo="rb" data-name="Super Raffles">
+                <span class="fl-open__name"></span>
                 <span class="fl-open__mark">
                   <span class="fl-open__logo"><img class="fl-open__logo-rb" src="assets/floating/logo-rewards-burst.svg" alt=""></span>
                   <span class="fl-open__icon mono-ico" data-icon="raffles"></span>
@@ -121,6 +85,7 @@
                 <span class="fl-open__info"><strong></strong><span>TICKETS</span><span class="fl-open__lowbet"></span><span class="fl-open__ended">ENDED</span></span>
               </span>
               <span class="fl-slide" data-card="promo-tournament" data-stat="MY POSITION" data-promo="rb" data-name="Tournament">
+                <span class="fl-open__name"></span>
                 <span class="fl-open__mark">
                   <span class="fl-open__logo"><img class="fl-open__logo-rb" src="assets/floating/logo-rewards-burst.svg" alt=""></span>
                   <span class="fl-open__icon mono-ico" data-icon="trophy"></span>
@@ -128,13 +93,15 @@
                 <span class="fl-open__info"><strong></strong><span>POSITION</span><span class="fl-open__lowbet"></span><span class="fl-open__ended">ENDED</span></span>
               </span>
               <span class="fl-slide" data-card="promo-prizedrops" data-stat="PRIZES LEFT" data-promo="rb" data-name="Prize Drops">
+                <span class="fl-open__name"></span>
                 <span class="fl-open__mark">
                   <span class="fl-open__logo"><img class="fl-open__logo-rb" src="assets/floating/logo-rewards-burst.svg" alt=""></span>
                   <span class="fl-open__icon mono-ico" data-icon="box"></span>
                 </span>
                 <span class="fl-open__info"><strong></strong><span>PRIZES</span><span class="fl-open__lowbet"></span><span class="fl-open__ended">ENDED</span></span>
               </span>
-              <span class="fl-slide" data-card="promo-raffles-ended" data-stat="MY TICKETS" data-promo="zgt" data-name="Zero Gravity Thrillzz Super Raffles (ended)">
+              <span class="fl-slide" data-card="promo-raffles-ended" data-stat="MY TICKETS" data-promo="zgt" data-name="Zero Gravity Thrillzz Super Raffles">
+                <span class="fl-open__name"></span>
                 <span class="fl-open__mark">
                   <span class="fl-open__logo"><img class="fl-open__logo-zgt" src="assets/floating/logo_ZGT.svg" alt=""></span>
                   <span class="fl-open__icon mono-ico" data-icon="raffles"></span>
@@ -142,7 +109,7 @@
                 <span class="fl-open__info"><strong></strong><span>TICKETS</span><span class="fl-open__lowbet"></span><span class="fl-open__ended">ENDED</span></span>
               </span>
               <span class="fl-slide fl-slide--join" data-name="Join more promotions" data-node-id="7319:75781">
-                <span class="fl-open__join">JOIN MORE<br>PROMOTIONS</span>
+                <span class="fl-open__join">JOIN MORE <br>PROMOTIONS</span>
               </span>
             </span>
           </button>

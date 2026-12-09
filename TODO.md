@@ -8,7 +8,7 @@
 
 ## Dropdown
 - [x] Remove reserved space up top
-- [ ] Bring up to par with floating view
+- [x] Bring up to par with floating view
 
 ## Full size
 - [ ] Animated backgrounds
