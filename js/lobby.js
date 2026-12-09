@@ -291,7 +291,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   // Per summary: 3s logo, 1s fade (css), 3s icon. Ended promos only 4s: 1.5s logo, 1s fade, 1.5s icon.
   const SLIDE_MS = 7000, LOGO_MS = 3000, ENDED_MS = 4000, ENDED_LOGO_MS = 1500, MOVE_MS = 500;   // 0.5s slide (css)
   const ended = s => s.classList.contains('is-ended');
-  let slideIndex = 0, slideTimer = null, logoTimer = null, winning = false;
+  let slideIndex = 0, slideTimer = null, logoTimer = null, longTimer = null, winning = false;
   const without = (el, cls, fn) => { el.classList.add(cls); fn(); void el.offsetWidth; el.classList.remove(cls); };
   // Logo back on without the fade (for cards out of sight, so each arrives showing its logo)
   const logoNow = s => without(s, 'no-fade', () => s.classList.add('is-logo'));
@@ -300,7 +300,8 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     if (s === joinSlide) { flOpen.setAttribute('aria-label', 'Join more promotions'); return; }
     const info = ended(s) ? 'ended' : s.classList.contains('is-lowbet') ? `increase bet to ${s.dataset.minBet}`
       : `${s.querySelector('strong').textContent} ${s.querySelector('.fl-open__info span').textContent}`;
-    const left = urgent(s) ? `, ${s.querySelector('.fl-open__timer strong').textContent} seconds left` : '';
+    const t = s.querySelector('.fl-open__timer strong').textContent;
+    const left = urgent(s) ? `, ${t} seconds left` : timerMode(s) === 'long' ? `, ${t} remaining` : '';
     flOpen.setAttribute('aria-label', `Open ${s.dataset.name}: ${info.toLowerCase()}${left}`);
   };
   const showSlide = i => {
@@ -309,13 +310,27 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
       prev.dataset.pos = 'out';   // slides off to the left, then waits at the back
       setTimeout(() => {
         if (prev.dataset.pos !== 'out') return;
-        without(prev, 'no-anim', () => { delete prev.dataset.pos; });
+        without(prev, 'no-anim', () => { delete prev.dataset.pos; prev.classList.remove('is-long-timer'); });   // its once is used
         logoNow(prev);
       }, MOVE_MS);
     }
     slides.forEach(s => { if (s !== prev || i === slideIndex) delete s.dataset.pos; });
     slideIndex = i;
     if (!top.classList.contains('is-logo')) logoNow(top);
+    if ('longDue' in top.dataset && !urgent(top)) {   // a mark was crossed since it was last shown
+      delete top.dataset.longDue;
+      top.classList.add('is-long-timer');
+      renderTimer(top);
+      // Only one card in the rotation (nothing slides it out): drop the timer after its 7s anyway
+      clearTimeout(longTimer);
+      longTimer = setTimeout(() => {
+        if (slides[slideIndex] !== top || rotation().length > 1) return;   // the rotation slides it out
+        top.classList.remove('is-long-timer');
+        renderTimer(top);
+        pillTimer();
+        updateLabel();
+      }, SLIDE_MS);
+    }
     top.dataset.pos = '0';
     if (next && next !== top) { next.dataset.pos = '1'; logoNow(next); }
     // Campaign logo first, then it fades into the promo icon
@@ -333,32 +348,57 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
       }, ended(slides[slideIndex]) ? ENDED_MS : SLIDE_MS);
     }
   };
-  // Last 60s of a promo (lp:tick, card.remaining from the promo clock): its summary gets the timer box
-  // (.is-timer: seconds left; Figma 7341:76575 for Floating) and the rotation holds on it until the promo
-  // ends, when its Ended summary shows for its 4s as usual. Floating's card and pill widen for the box
-  // (.overlay.has-timer → --extra in css) while that card is on top; the pill's resize bounces like any
-  // launchpad resize. Dropdown's strip has room: the box sits at its right end instead.
+  // Timers on the summaries (lp:tick, card.remaining from the promo clock), one box (.fl-open__timer) in
+  // two modes (Figma 7341:76575 for Floating):
+  //   Last 60s (.is-timer): the seconds left; the rotation holds on that card until the promo ends, when
+  //     its Ended summary shows for its 4s as usual.
+  //   End time nearing (.is-long-timer): "hh:mm:ss REMAINING". When the time left crosses a mark (3h, 2h,
+  //     1h, 30min, 15min, 5min) the card is flagged (data-long-due); the next time it comes up — no jump
+  //     to it — it shows the long timer for its usual 7s, once, then the flag is gone.
+  // Floating's card and pill widen for the box while that card is on top (data-timer on .overlay →
+  // --extra, and each card's own width, in css). Pill, deck window and card all resize as one motion on
+  // the summary slide's 0.5s curve (no bounce), so the box comes and goes with its card.
+  // Dropdown's strip has room: the box sits at its right end instead.
   const URGENT_S = 60;
+  const LONG_MARKS = [3 * 3600, 2 * 3600, 3600, 1800, 900, 300];
   const urgent = s => !!s?.classList.contains('is-timer');
+  const timerMode = s => (urgent(s) ? 'sec' : s?.classList.contains('is-long-timer') ? 'long' : '');
+  const hms = r => [Math.floor(r / 3600), Math.floor(r / 60) % 60, r % 60].map(n => String(n).padStart(2, '0')).join(':');
+  const cardOf = s => promos().find(c => c.id === s?.dataset.card);
+  const renderTimer = s => {
+    const mode = timerMode(s), r = cardOf(s)?.remaining ?? 0;
+    s.querySelector('.fl-open__timer strong').textContent = mode === 'sec' ? r : mode === 'long' ? hms(r) : '';
+    s.querySelector('.fl-open__timer span').textContent = mode === 'long' ? 'REMAINING' : 'SEC';
+  };
   function pillTimer() {
-    const on = urgent(slides[slideIndex]);
-    if (!overlay || overlay.classList.contains('has-timer') === on) return;
+    const mode = timerMode(slides[slideIndex]);
+    if (!overlay || (overlay.dataset.timer ?? '') === mode) return;
     const animate = lpType() === 'floating' && screen.dataset.lpState === 'small' && !swap && !bounce
       && screen.classList.contains('is-ready') && !reduceMotion.matches;
     const from = animate ? readGeometry() : null;
-    overlay.classList.toggle('has-timer', on);
-    if (animate) animateGeometry(from, readGeometry());
+    if (mode) overlay.dataset.timer = mode; else delete overlay.dataset.timer;
+    if (!animate) return;
+    const to = readGeometry();
+    const b = bounce = overlay.animate([frame(p => from[p]), frame(p => to[p])],
+      { duration: MOVE_MS, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
+    b.onfinish = b.oncancel = () => { if (bounce === b) bounce = null; };
   }
-  document.addEventListener('lp:tick', ({ detail: { card } }) => {
+  // detail.before: the time left before this change (the previous second, or before a Progress button)
+  document.addEventListener('lp:tick', ({ detail: { card, before } }) => {
     const s = slides.find(x => x.dataset.card === card.id);
     if (!s) return;
-    const on = !card.ended && card.remaining > 0 && card.remaining <= URGENT_S;
-    s.querySelector('.fl-open__timer strong').textContent = on ? card.remaining : '';
-    if (urgent(s) !== on) {
-      s.classList.toggle('is-timer', on);
-      pillTimer();
-      if (!winning) runSlides();   // hold on it / move on once it's over
+    const r = card.remaining;
+    const on = !card.ended && r > 0 && r <= URGENT_S;
+    if (!card.ended && LONG_MARKS.some(m => before > m && r <= m)) s.dataset.longDue = '';
+    if (card.ended || on) {   // over, or the 60s timer takes over
+      delete s.dataset.longDue;
+      s.classList.remove('is-long-timer');
     }
+    const changed = urgent(s) !== on;
+    s.classList.toggle('is-timer', on);
+    renderTimer(s);
+    pillTimer();
+    if (changed && !winning) runSlides();   // hold on it / move on once it's over
     if (s === slides[slideIndex]) updateLabel();
   });
   // Progress → 60s (promo participation panel): Small, showing that promo's summary with its timer
@@ -779,7 +819,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
 
   // Progress: each promo's time left (card.remaining, seconds) ticks down on one clock and shows on its
   // card's countdown; at 0 the promo ends (card.ended → status Ended). lp:tick tells the launchpad every
-  // second (the last-60s timer on its summary, js above).
+  // second and on every Progress change, with the time left before it (the summaries' timers, js above).
   const pad = n => String(n).padStart(2, '0');
   const fmtDate = t => {   // as on the cards: dd.mm.yy hh:mm
     const d = new Date(t);
@@ -802,8 +842,8 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     unit('s').textContent = pad(r % 60);
     el.querySelector('.countdown__ends').textContent = card.endsLabel;
   };
-  const tick = card => document.dispatchEvent(new CustomEvent('lp:tick', { detail: { card } }));
-  const update = card => { showTime(card); render(card); tick(card); };
+  const tick = (card, before) => document.dispatchEvent(new CustomEvent('lp:tick', { detail: { card, before } }));
+  const update = (card, before) => { showTime(card); render(card); tick(card, before); };
   const PROGRESS = {
     60: card => Object.assign(card, { ended: false, remaining: 60, endsLabel: `Ends: ${fmtDate(Date.now() + 60e3)}` }),
     3600: card => Object.assign(card, { ended: false, remaining: 3600, endsLabel: `Ends: ${fmtDate(Date.now() + 3600e3)}` }),
@@ -816,7 +856,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   setInterval(() => api.list.forEach(c => {
     if (c.ended || c.remaining <= 0) return;
     c.remaining -= 1;
-    if (c.remaining === 0) { PROGRESS.end(c); update(c); } else { showTime(c); tick(c); }
+    if (c.remaining === 0) { PROGRESS.end(c); update(c, 1); } else { showTime(c); tick(c, c.remaining + 1); }
   }), 1000);
 
   rows.innerHTML = api.list.map(card => `
@@ -839,8 +879,9 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     const btn = e.target.closest('[data-progress]');
     const card = btn && api.list.find(c => c.id === btn.dataset.card);
     if (!card) return;
+    const before = card.remaining;
     PROGRESS[btn.dataset.progress](card);
-    update(card);
+    update(card, before);
     if (btn.dataset.progress === '60') {
       panel.close();
       document.dispatchEvent(new CustomEvent('lp:spotlight', { detail: card.id }));

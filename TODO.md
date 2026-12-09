@@ -1,7 +1,7 @@
 # Launchpad v3 prototype – to do
 
 ## Floating view
-- [ ] End time nearing (long)
+- [x] End time nearing (long)
 - [x] End time nearing (last 60s)
 - [ ] Text notification
 - [x] Promo status notification

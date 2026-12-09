@@ -535,6 +535,7 @@ img { display: block; }
 }
 
 .overlay__fl {
+  --fl-move: 0.5s cubic-bezier(0.4, 0, 0.2, 1);   /* a summary card's slide; timer widening follows it (js MOVE_MS) */
   /* Deck geometry (Floating; Dropdown overrides): card size, radius, how far the next card peeks out
      on the right and how much shorter it is */
   --card-w: 107px;
@@ -613,6 +614,8 @@ img { display: block; }
   transition: opacity var(--lp-dur) var(--lp-ease);
 }
 .screen[data-lp-state="hidden"] .fl-open { opacity: 0; transition: none; }
+/* The deck's window widens / narrows for a timer box with the cards and the pill, as one motion */
+.screen[data-lp-type="floating"][data-lp-state="small"] .fl-open { transition: opacity var(--lp-dur) var(--lp-ease), width var(--fl-move); }
 
 /* Value going up on a summary card (js/lobby.js celebrate, e.g. "Grant Ticket"): the logo / icon box
    fades out and gold confetti flies from there into the number, inside the card (clipped to it) */
@@ -658,7 +661,6 @@ img { display: block; }
   overflow: hidden;   /* not clip-path: that would also stop the cards' blur from seeing the card under them */
 }
 .fl-slide {
-  --fl-move: 0.5s cubic-bezier(0.4, 0, 0.2, 1);
   position: absolute;
   top: 8px;
   left: 0;
@@ -676,7 +678,7 @@ img { display: block; }
   backdrop-filter: blur(15px);
   opacity: 0;
   transform: translateX(calc(var(--extra) + var(--peek))) scaleY(var(--peek-scale));
-  transition: transform var(--fl-move), opacity var(--fl-move), width var(--lp-dur) var(--lp-ease);
+  transition: transform var(--fl-move), opacity var(--fl-move), width var(--fl-move);
 }
 /* Only the shown (or outgoing) card's content is visible; the card underneath is just its edge, and its
    content fades in as it moves up (the cards are translucent, so it would show through otherwise) */
@@ -684,7 +686,7 @@ img { display: block; }
 .fl-slide:is([data-pos="0"], [data-pos="out"]) > * { opacity: 1; }
 .fl-slide[data-pos="0"] { z-index: 2; opacity: 1; transform: none; }
 .fl-slide[data-pos="1"] { z-index: 1; opacity: 1; }
-.fl-slide[data-pos="out"] { z-index: 3; opacity: 1; transform: translateX(calc(-1 * var(--card-w) - 4px)); }
+.fl-slide[data-pos="out"] { z-index: 3; opacity: 1; transform: translateX(calc(-1 * (var(--card-w) + var(--own, 0px)) - 4px)); }   /* its full width, timer box included */
 .fl-slide.no-anim,
 .fl-slide.no-anim > *,
 .fl-slide.no-fade :is(.fl-open__logo, .fl-open__icon) { transition: none; }
@@ -829,14 +831,20 @@ img { display: block; }
 .screen[data-lp-type="dropdown"] .fl-slide.is-collecting .fl-open__mark { opacity: 1; }
 .screen[data-lp-type="dropdown"] .fl-slide.is-collecting .fl-open__name { opacity: 0; transition: opacity 0.25s ease; }
 
-/* Last 60s of a promo (js lp:tick, .is-timer): a timer box with the seconds left after the number.
-   Floating (Figma 7341:76575): 46×46 box, the card widens by it (107 → 156) and so does the pill; the next
-   card still peeks 3px out past it. --extra (on .overlay, .has-timer while the top card has a timer) is
-   that widening; Dropdown has room in its strip, so the box sits at the right end and nothing widens. */
+/* Timer box after the number (js lp:tick): last 60s (.is-timer, "59 SEC") or end time nearing
+   (.is-long-timer, "00:59:59 REMAINING", shown once per mark). Floating (Figma 7341:76575): 46×46 / 113×46
+   box; the card widens by it (107 → 156 / 223) and so does the pill, the next card still peeking 3px out
+   past it. --own is a card's widening (kept while it slides out), --extra the pill's (data-timer on
+   .overlay, from the top card). Dropdown has room in its strip: the box sits at the right end and nothing
+   widens. */
 .overlay { --extra: 0px; }
-.overlay.has-timer { --extra: 49px; }   /* 46px box + 3px gap */
-.screen[data-lp-type="dropdown"] .overlay.has-timer { --extra: 0px; }
-.fl-slide.is-timer[data-pos="0"] { width: calc(var(--card-w) + var(--extra)); }
+.overlay[data-timer="sec"] { --extra: 49px; }    /* 46px box + 3px gap */
+.overlay[data-timer="long"] { --extra: 116px; }  /* 113px box + 3px gap */
+.screen[data-lp-type="dropdown"] .overlay[data-timer] { --extra: 0px; }
+.fl-slide.is-timer { --own: 49px; }
+.fl-slide.is-long-timer { --own: 116px; }
+.screen[data-lp-type="dropdown"] .fl-slide:is(.is-timer, .is-long-timer) { --own: 0px; }
+.fl-slide:is(.is-timer, .is-long-timer):is([data-pos="0"], [data-pos="out"]) { width: calc(var(--card-w) + var(--own)); }
 .fl-open__timer {
   flex: none;
   width: 46px;
@@ -852,13 +860,14 @@ img { display: block; }
   color: var(--white);
   white-space: nowrap;
 }
-.fl-slide.is-timer .fl-open__timer { display: flex; animation: fl-timer-in 0.3s ease both; }
+.fl-slide:is(.is-timer, .is-long-timer) .fl-open__timer { display: flex; animation: fl-timer-in 0.3s ease both; }
+.fl-slide.is-long-timer .fl-open__timer { width: 113px; }
 @keyframes fl-timer-in { from { opacity: 0; } }
 .fl-open__timer strong { font-size: 24px; font-weight: 400; line-height: 0.711; color: var(--accent-strong); }
 .fl-open__timer span { font-size: 8px; font-weight: 700; line-height: 0.711; }
 /* Dropdown (not in Figma yet): the same box as a 20px chip at the strip card's right end, after the
-   icon — "59 SEC" in the strip's 14px type, seconds in the same orange */
-.screen[data-lp-type="dropdown"] .fl-open__timer {
+   icon — "59 SEC" / "00:59:59 REMAINING" in the strip's 14px type, the time in the same orange */
+.screen[data-lp-type="dropdown"] .fl-slide .fl-open__timer {
   order: 2;
   width: auto;
   height: 20px;
@@ -1936,5 +1945,5 @@ img { display: block; }
   .fl-slide > *,
   .fl-open__logo,
   .fl-open__icon { transition: none; }   /* floating summaries swap instantly */
-  .fl-slide.is-timer .fl-open__timer { animation: none; }
+  .fl-slide:is(.is-timer, .is-long-timer) .fl-open__timer { animation: none; }
 }
