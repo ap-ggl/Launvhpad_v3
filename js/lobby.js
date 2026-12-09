@@ -1036,26 +1036,53 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   }
   const screen = document.querySelector('.screen');
   let leaveTimer, lastState = screen?.dataset.lpState;
-  // Opening Full: the shown card plays the end of the swipe-right landing (coming in from the left, see
-  // the deck swipe below), as a hint that the cards swipe. Only that card moves: the deck first jumps
-  // to its new layout without transitions (opening on another card would otherwise still be moving it
-  // up — narrow, covered — under the landing), then the card lands on its final top-of-deck transform.
-  const LAND_FROM = -240, LAND_MS = 320;   // px left of its place (tilted like a swiped card); duration
-  let landing = null;
-  const land = card => {
+  // Opening Full: the deck falls in from the top, carrying on the launchpad's top-to-bottom opening. The
+  // three cards in view start together above the launchpad, already stacked but a little further apart
+  // than in the deck (DROP_SPREAD more per place), and the lower ones fall a bit faster, so they land in
+  // rapid succession — bottom card first, the top card last — each hitting its place and bouncing softly:
+  // it squishes as it lands (from its bottom edge: shorter, a touch wider), springs back up DROP_BOUNCE once
+  // and settles, each turn easing in and out.
+  // The deck first jumps to its new layout without transitions (opening on another card would otherwise
+  // still be moving it up under the drop).
+  const DROP_MS = 340, DROP_STEP = 28, DROP_SPREAD = 14, DROP_BOUNCE = 5;   // top card's fall; each place lower lands DROP_STEP sooner
+  const DROP_SQUISH = 0.002;   // how much shorter at the landing; half that wider
+  // the bounce after it lands, turn by turn: ms to get there, offset up (px), squish (share of DROP_SQUISH)
+  const BOUNCE = [[40, 0, 1], [75, -DROP_BOUNCE, -0.3], [90, 0, 0]];
+  let landing = [];
+  const dropIn = () => {
     if (!screen.classList.contains('is-ready') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    landing?.cancel();
+    landing.forEach(a => a.cancel());
     cards.forEach(c => c.classList.add('no-anim'));
     void list.offsetWidth;
     cards.forEach(c => c.classList.remove('no-anim'));
-    landing = card.animate([{ transform: offLeft(LAND_FROM) }, { transform: between(0, 0, 0) }],
-      { duration: LAND_MS, easing: 'cubic-bezier(0, 0, 0.2, 1)' });   // same curve as .is-incoming.is-flying
+    const overlay = list.closest('.overlay');
+    const top = cards[current];
+    const scale = top.getBoundingClientRect().height / top.offsetHeight || 1;   // the screen is scaled to fit
+    // far enough up that the top card starts fully above the launchpad
+    const fall = (top.getBoundingClientRect().top - overlay.getBoundingClientRect().top) / scale + top.offsetHeight + 32   // + the content's own 24px drop-in
+      + 2 * (TY[1] + DROP_SPREAD);   // the bottom card too
+    landing = [0, 1, 2].map(k => {
+      const card = cards[(current + k) % cards.length];
+      if (k > 0 && card === top) return null;   // fewer than three cards
+      // squish q: shorter by q × DROP_SQUISH from the bottom edge, wider by half that (negative: stretched)
+      const at = (y, q = 0) => ({ transformOrigin: 'center bottom',
+        transform: `translateY(${TY[k] + y}px) scaleX(${SX[k] * (1 + q * DROP_SQUISH / 2)}) scaleY(${1 - q * DROP_SQUISH})` });
+      const ease = 'cubic-bezier(0.45, 0, 0.55, 1)';   // soft: every turn eases in and out
+      const land = DROP_MS - k * DROP_STEP;
+      const duration = land + BOUNCE.reduce((a, [ms]) => a + ms, 0);
+      let t = land;
+      return card.animate([
+        { ...at(-(fall - k * DROP_SPREAD), -0.5), easing: 'cubic-bezier(0.3, 0.3, 0.8, 0.8)' },   // still falling as it lands
+        { ...at(0), offset: land / duration, easing: 'cubic-bezier(0.2, 0.6, 0.4, 1)' },
+        ...BOUNCE.map(([ms, y, q]) => ({ ...at(y, q), offset: (t += ms) / duration, easing: ease })),
+      ], { duration });
+    }).filter(Boolean);
   };
   if (screen) new MutationObserver(() => {
     const st = screen.dataset.lpState;
     clearTimeout(leaveTimer);
     if (st !== 'full') leaveTimer = setTimeout(() => cards.forEach(resetCard), 400);
-    else if (lastState !== 'full') land(cards[current]);
+    else if (lastState !== 'full') dropIn();
     lastState = st;
   }).observe(screen, { attributes: true, attributeFilter: ['data-lp-state'] });
 
