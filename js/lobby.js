@@ -1083,6 +1083,8 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     clearTimeout(leaveTimer);
     if (st !== 'full') leaveTimer = setTimeout(() => cards.forEach(resetCard), 400);
     else if (lastState !== 'full') dropIn();
+    if (st === 'full' && lastState !== 'full') { hintDone = false; waitHint(); }
+    else if (st !== 'full') { clearTimeout(hintTimer); stopHint(); }
     lastState = st;
   }).observe(screen, { attributes: true, attributeFilter: ['data-lp-state'] });
 
@@ -1128,6 +1130,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
       if (Math.abs(dy) > Math.abs(dx) || cards.length < 4) { deckDrag = null; return; }   // vertical: not a swipe
       d.active = true;
+      hintDone = true;   // they've found the swipe: no hint this visit
       d.mode = dx < 0 ? 'next' : 'prev';   // direction is fixed for the rest of the drag
       const at = k => cards[(current + k + cards.length) % cards.length];
       d.next = at(1); d.third = at(2);
@@ -1194,6 +1197,43 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   window.addEventListener('pointercancel', deckRelease);
   list.addEventListener('click', e => { if (swallow) { e.stopPropagation(); e.preventDefault(); swallow = false; } }, true);
   list.addEventListener('pointerdown', () => { swallow = false; }, true);
+
+  // Swipe hint (prototype switch "Swipe hint", on by default, ?swipehint=off): Full opened and left alone for
+  // HINT_IDLE → the top card swipes left on its own, HINT_SHARE of the way out, and straight back: one smooth
+  // sine-eased move each way, easing into the turn and out of it (no hold). Any touch, scroll, wheel or key in Full starts the wait again (and stops a hint in progress). It plays
+  // once per visit to Full, and not at all once the player has swiped.
+  const HINT_IDLE = 4000, HINT_SHARE = 0.05, HINT_MS = 600;   // HINT_MS each way
+  const hintBtn = document.getElementById('toggle-swipe-hint');
+  const hintOn = () => hintBtn?.getAttribute('aria-pressed') === 'true';
+  let hintTimer, hinting = null, hintDone = false;
+  function stopHint() { hinting?.cancel(); hinting = null; }
+  function waitHint() {
+    clearTimeout(hintTimer);
+    if (hintDone || !hintOn() || screen?.dataset.lpState !== 'full' || cards.length < 4) return;
+    hintTimer = setTimeout(playHint, HINT_IDLE);
+  }
+  function playHint() {
+    if (flying || deckDrag || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    hintDone = true;
+    const sine = 'cubic-bezier(0.37, 0, 0.63, 1)';   // ease-in-out sine
+    hinting = cards[current].animate([
+      { transform: offLeft(0), easing: sine },
+      { transform: offLeft(-OFF * HINT_SHARE), easing: sine },
+      { transform: offLeft(0) },
+    ], { duration: HINT_MS * 2 });
+    hinting.onfinish = () => { hinting = null; };
+  }
+  const fullLayer = list.closest('.overlay__s3') || list;
+  ['pointerdown', 'wheel', 'keydown', 'scroll'].forEach(t => fullLayer.addEventListener(t, () => { stopHint(); waitHint(); },
+    { capture: true, passive: true }));
+  if (hintBtn) {
+    const set = on => {
+      hintBtn.setAttribute('aria-pressed', String(on));
+      if (on) waitHint(); else { clearTimeout(hintTimer); stopHint(); }
+    };
+    hintBtn.addEventListener('click', () => set(!hintOn()));
+    set(new URLSearchParams(location.search).get('swipehint') !== 'off');
+  }
 })();
 
 // Mobile (≤ 700px): scale the 402px-wide screen to the viewport width and give it an unscaled
