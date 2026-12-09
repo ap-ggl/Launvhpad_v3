@@ -861,6 +861,60 @@ img { display: block; }
 .screen[data-lp-type="dropdown"] .fl-slide--note { padding: 3px; }
 .screen[data-lp-type="dropdown"] .fl-open__join { width: 100%; height: 20px; border-radius: 4px; }
 .screen[data-lp-type="dropdown"] .fl-open__join br { display: none; }
+
+/* Join card attention (picked from three ideas): a gold light chases round the green box's 2px border (2.4s a
+   lap) and a warm gold glow breathes with it, so it catches the eye at the edge of vision; every other lap
+   (4.8s) a soft light sweeps across the green and it brightens with it (::before sheen, ::after tint).
+   Only while the join card is on top; still with reduced motion. */
+@property --join-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.fl-slide--join[data-pos="0"] .fl-open__join {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(160deg, #05b232, #027c23) padding-box,
+    conic-gradient(from var(--join-a), var(--status-ok-bright) 0 40%, var(--accent-1-dark) 52%,
+      var(--accent-1-mid) 64%, var(--accent-1-bright) 76%, #fff 82%, var(--accent-1-bright) 88%, var(--accent-1-mid) 94%, var(--status-ok-bright)) border-box;
+  box-shadow: 0 0 4px rgba(255, 230, 162, 0.35);
+  position: relative;
+  overflow: hidden;   /* the sheen stays inside the green */
+  animation: join-rim 2.4s linear infinite, join-rim-glow 2.4s ease-in-out infinite;
+}
+@keyframes join-rim { to { --join-a: 360deg; } }
+.fl-slide--join[data-pos="0"] .fl-open__join::before,
+.fl-slide--join[data-pos="0"] .fl-open__join::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.fl-slide--join[data-pos="0"] .fl-open__join::before {
+  top: -50%;
+  bottom: -50%;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35) 35%, rgba(255, 255, 255, 0.75) 50%, rgba(255, 255, 255, 0.35) 65%, transparent);
+  transform: translateX(-150%) skewX(-20deg);
+  animation: join-sheen 4.8s ease-in-out infinite;
+}
+.fl-slide--join[data-pos="0"] .fl-open__join::after {
+  inset: 0;
+  background: rgba(140, 255, 175, 0.18);
+  opacity: 0;
+  animation: join-tint 4.8s ease-in-out infinite;
+}
+@keyframes join-sheen {
+  0% { transform: translateX(-150%) skewX(-20deg); }
+  20%, 100% { transform: translateX(300%) skewX(-20deg); }
+}
+@keyframes join-tint {
+  0%, 22%, 100% { opacity: 0; }
+  10% { opacity: 1; }
+}
+@keyframes join-rim-glow {
+  0%, 100% { box-shadow: 0 0 4px rgba(255, 230, 162, 0.35); }
+  50% { box-shadow: 0 0 12px rgba(255, 214, 110, 0.8); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fl-slide--join[data-pos="0"] :is(.fl-open__join, .fl-open__join::before, .fl-open__join::after) { animation: none; }
+}
 /* Celebrate: the name fades (it's on the left, where the particles start) and the icon stays */
 .screen[data-lp-type="dropdown"] .fl-slide.is-collecting .fl-open__mark { opacity: 1; }
 .screen[data-lp-type="dropdown"] .fl-slide.is-collecting .fl-open__name { opacity: 0; transition: opacity 0.25s ease; }
