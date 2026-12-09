@@ -387,22 +387,29 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   //   and the card's stats. After a 4s hold the launchpad goes back to the state it was opened from.
   //   In Full the value just changes.
   const wait = ms => new Promise(r => setTimeout(r, ms));
+  // Gold confetti: small rectangles in a few gold shades that spin and tumble (rotateX flips them, so
+  // they flutter) on a slight arc into the target. Transform / opacity only.
+  const CONFETTI = ['var(--accent-1-mid)', 'var(--accent-1-dark)', '#ffd54a', '#fff1b8'];
   function particles(fx, toX, toY, duration, spawn, N = 18) {
+    const r = Math.random;
     for (let k = 0; k < N; k++) {
       const p = document.createElement('i');
       p.className = 'fl-particle';
-      const size = 6 + Math.random() * 6;   // 6–12px
+      const w = 3 + r() * 2.5, h = w * (1.8 + r() * 0.8);   // 3–5.5 × ~6–14px
       const { x0, y0 } = spawn(k);
-      p.style.cssText = `width:${size}px;height:${size}px;left:${x0}px;top:${y0}px`;
+      p.style.cssText = `width:${w}px;height:${h}px;left:${x0}px;top:${y0}px;--c:${CONFETTI[k % CONFETTI.length]}`;
       fx.append(p);
-      const dx = toX - x0 + (Math.random() - 0.5) * 12, dy = toY - y0 + (Math.random() - 0.5) * 10;
-      const lift = (Math.random() - 0.5) * 18;   // slight arc
+      const dx = toX - x0 + (r() - 0.5) * 12, dy = toY - y0 + (r() - 0.5) * 10;
+      const lift = (r() - 0.5) * 18;   // slight arc
+      const a0 = r() * 360, spin = (r() < 0.5 ? -1 : 1) * (240 + r() * 360);   // start angle, turn over the flight
+      const flip = (r() < 0.5 ? -1 : 1) * (360 + r() * 540);                    // tumble
+      const at = (t, x, y, sc) => `translate(${x}px, ${y}px) rotate(${a0 + spin * t}deg) rotateX(${flip * t}deg) scale(${sc})`;
       const anim = p.animate([
-        { transform: 'translate(0, 0) scale(0.4)', opacity: 0 },
-        { transform: `translate(${dx * 0.45}px, ${dy * 0.45 + lift}px) scale(1)`, opacity: 1, offset: 0.35 },
-        { transform: `translate(${dx}px, ${dy}px) scale(0.6)`, opacity: 0.9, offset: 0.9 },
-        { transform: `translate(${dx}px, ${dy}px) scale(0)`, opacity: 0 },
-      ], { duration: duration * (0.7 + Math.random() * 0.3), delay: Math.random() * duration * 0.5, easing: 'cubic-bezier(0.4, 0, 0.6, 1)', fill: 'backwards' });
+        { transform: at(0, 0, 0, 0.5), opacity: 0 },
+        { transform: at(0.35, dx * 0.45, dy * 0.45 + lift, 1), opacity: 1, offset: 0.35 },
+        { transform: at(0.9, dx, dy, 0.7), opacity: 0.95, offset: 0.9 },
+        { transform: at(1, dx, dy, 0), opacity: 0 },
+      ], { duration: duration * (0.7 + r() * 0.3), delay: r() * duration * 0.5, easing: 'cubic-bezier(0.4, 0, 0.6, 1)', fill: 'backwards' });
       anim.onfinish = anim.oncancel = () => p.remove();
     }
   }
@@ -448,7 +455,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     const src = slide.querySelector(lpType() === 'dropdown' ? '.fl-open__name' : '.fl-open__mark').getBoundingClientRect();
     const scale = box.width / fx.offsetWidth || 1;   // the phone screen may be scaled
     const at = (v, o) => (v - o) / scale;
-    // Start anywhere in the faded part (the particle is up to 12px); at least 20px tall around its middle,
+    // Start anywhere in the faded part (a confetti piece is up to ~14px); at least 20px tall around its middle,
     // so a one-line name (Dropdown) still gives the particles some height
     const h = Math.max(src.height / scale, 20), y = at(src.top + src.height / 2, box.top) - h / 2;
     const from = () => ({

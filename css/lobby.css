@@ -600,7 +600,7 @@ img { display: block; }
 .screen[data-lp-state="hidden"] .fl-open { opacity: 0; transition: none; }
 
 /* Value going up on a summary card (js/lobby.js celebrate, e.g. "Grant Ticket"): the logo / icon box
-   fades out and gold particles fly from there into the number, inside the card (clipped to it) */
+   fades out and gold confetti flies from there into the number, inside the card (clipped to it) */
 .fl-slide.is-collecting .fl-open__mark { opacity: 0; transition: opacity 0.25s ease; }
 /* Gold glow on the card while it collects: bright stroke, inner + outer glow, warm wash towards the number
    (opacity-only fade; the outer glow fits the 8px spare of .fl-open__slides, cut at its left edge) */
@@ -623,10 +623,11 @@ img { display: block; }
   border-radius: inherit;
   pointer-events: none;
 }
-.fl-particle {
+.fl-particle {   /* gold confetti piece (js particles: size, shade via --c, spin + tumble) */
   position: absolute;
-  border-radius: 50%;
-  background: radial-gradient(circle, #fffbe6 0 20%, #ffd54a 45%, rgba(255, 183, 3, 0) 72%);
+  border-radius: 1px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 55%), var(--c, var(--accent-1-mid));
+  box-shadow: 0 0 3px rgba(255, 213, 74, 0.45);
   will-change: transform, opacity;
 }
 
