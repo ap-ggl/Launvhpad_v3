@@ -399,6 +399,13 @@ img { display: block; }
    Dropdown Small (Figma "Launchpad_Stage1"): 28px strip inset 4px each side, blur 4.
    Both: 16px bottom radius + 1px accent_1-mid stroke on the bottom edge. */
 .game-area { container-type: size; }   /* lets Full content size itself to the game area (cqw/cqh) */
+/* Small ↔ Hidden swap (js swapTo): the launchpad slides out past the game area's edge and back in; the
+   area clips it there, and the state switch while it's out of view is instant (.lp-snap) */
+.screen.lp-swapping .game-area { overflow: hidden; }
+.screen.lp-snap .overlay,
+.screen.lp-snap .overlay *,
+.screen.lp-snap .overlay::after,
+.screen.lp-snap .overlay *::before { transition: none !important; }
 
 .overlay {
   --lp-dur: 0.2s;   /* keep in sync with BOUNCE_MS in js/lobby.js */

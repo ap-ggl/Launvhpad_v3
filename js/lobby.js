@@ -164,13 +164,12 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   const BOUNCE_MS = 200;   // keep in sync with --lp-dur in css/lobby.css
 
   const frame = f => Object.fromEntries(GEOMETRY.map(p => [p, `${f(p)}px`]));
-  // bounciness scales the overshoot (1 = default); single = one overshoot then settle, without the dip back
-  function animateGeometry(from, to, bounciness = 1, single = false) {
-    const over = p => overshoot(to[p] - from[p]) * bounciness;
+  function animateGeometry(from, to) {
+    const over = p => overshoot(to[p] - from[p]);
     bounce = overlay.animate([
       { ...frame(p => from[p]), easing: 'cubic-bezier(0.3, 0, 0.3, 1)' },
       { ...frame(p => to[p] + over(p)), offset: 0.6, easing: 'ease-in-out' },
-      ...(single ? [] : [{ ...frame(p => to[p] - over(p) * 0.35), offset: 0.82, easing: 'ease-in-out' }]),
+      { ...frame(p => to[p] - over(p) * 0.35), offset: 0.82, easing: 'ease-in-out' },
       frame(p => to[p]),
     ], { duration: BOUNCE_MS });
     bounce.onfinish = () => { bounce = null; };
@@ -188,14 +187,41 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   }
   const isPill = n => lpType() === 'floating' && (n === 'small' || n === 'hidden');
 
-  // typeFrom: the geometry before a type switch (setType), so the same state in the other type animates too
-  const setState = (n, typeFrom = null) => {
-    const prev = screen.dataset.lpState;
-    const animate = overlay && screen.classList.contains('is-ready') && !reduceMotion.matches
-      && (prev !== n || !!typeFrom);
-    const from = animate ? typeFrom || readGeometry() : null;   // includes any in-flight bounce
-    bounce?.cancel();
-
+  // Small ↔ Hidden (both types, same logic): the launchpad leaves the way its chevron points — Dropdown up
+  // out of the game area, Floating out to the left — the state switches while it's out of view, and the
+  // new look comes back in from that edge with a small overshoot. Only the axis differs per type.
+  const SWAP_OUT_MS = 160, SWAP_IN_MS = 280, SWAP_MS = SWAP_OUT_MS + SWAP_IN_MS;
+  const isSwap = (a, b) => a !== b && ['small', 'hidden'].includes(a) && ['small', 'hidden'].includes(b);
+  const offEdge = () => (lpType() === 'dropdown'   // just past the edge, shadow included (12px blur + 4px spread)
+    ? `translateY(${-(overlay.offsetTop + overlay.offsetHeight + 16)}px)`
+    : `translateX(${-(overlay.offsetLeft + overlay.offsetWidth + 16)}px)`);
+  let swap = null;   // { to, phase: 'out' | 'in' | 'back', anim }
+  const endSwap = () => {
+    swap?.anim.cancel();
+    swap = null;
+    screen.classList.remove('lp-swapping');
+  };
+  function swapTo(n) {
+    const s = swap = { to: n, phase: 'out' };
+    screen.classList.add('lp-swapping');   // the game area clips it at the edge
+    radios.forEach(r => { r.checked = r.value === n; });
+    s.anim = overlay.animate([{ transform: 'none' }, { transform: offEdge() }],
+      { duration: SWAP_OUT_MS, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
+    s.anim.onfinish = () => {
+      if (swap !== s) return;
+      screen.classList.add('lp-snap');   // out of view: the new look applies at once, no transitions
+      applyState(n);
+      const from = offEdge();   // reads the new layout
+      screen.classList.remove('lp-snap');
+      s.anim.cancel();
+      s.phase = 'in';
+      s.anim = overlay.animate([{ transform: from }, { transform: 'none' }],
+        { duration: SWAP_IN_MS, easing: 'cubic-bezier(0.3, 1.3, 0.5, 1)' });
+      s.anim.onfinish = () => { if (swap === s) endSwap(); };
+    };
+  }
+  // The state itself: data-lp-state, the radios, what can be focused / tapped
+  const applyState = n => {
     screen.dataset.lpState = n;
     radios.forEach(r => { r.checked = r.value === n; });
     if (fullLayer) fullLayer.inert = n !== 'full';
@@ -205,6 +231,33 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
       flToggle.setAttribute('aria-expanded', String(n === 'small'));
       flToggle.setAttribute('aria-label', n === 'small' ? 'Hide launchpad' : 'Show launchpad');
     }
+  };
+  // Where the launchpad is heading (a swap may not have switched the state yet)
+  const targetState = () => swap?.to ?? screen.dataset.lpState;
+
+  // typeFrom: the geometry before a type switch (setType), so the same state in the other type animates too
+  const setState = (n, typeFrom = null) => {
+    if (swap) {
+      // Toggled back before the old look has left: it just returns
+      if (swap.phase === 'out' && n === screen.dataset.lpState && !typeFrom) {
+        swap.phase = 'back';
+        swap.to = n;
+        radios.forEach(r => { r.checked = r.value === n; });
+        swap.anim.onfinish = endSwap;
+        swap.anim.reverse();
+        return;
+      }
+      if (swap.to === n && !typeFrom) return;   // already heading there
+      endSwap();
+    }
+    const prev = screen.dataset.lpState;
+    const animate = overlay && screen.classList.contains('is-ready') && !reduceMotion.matches
+      && (prev !== n || !!typeFrom);
+    if (animate && !typeFrom && isSwap(prev, n)) { bounce?.cancel(); swapTo(n); return; }
+    const from = animate ? typeFrom || readGeometry() : null;   // includes any in-flight bounce
+    bounce?.cancel();
+
+    applyState(n);
 
     if (!animate) return;
     if (isPill(prev) && n === 'full') {
@@ -212,8 +265,6 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
       animateGeometry({ ...to, height: 0 }, to);
     } else if (prev === 'full' && isPill(n)) {
       retractToTop(from);
-    } else if (!typeFrom && prev === 'hidden' && n === 'small') {
-      animateGeometry(from, readGeometry(), 0.6, true);   // Hidden → Small: one gentle bounce (user tweak)
     } else {
       animateGeometry(from, readGeometry());
     }
@@ -426,7 +477,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     const needsRoll = slideIndex !== target;
     if (needsRoll) showSlide(target);
     if (st === 'hidden') { restore = 'hidden'; setState('small'); }
-    await wait(restore ? BOUNCE_MS + 250 : needsRoll ? MOVE_MS + 50 : 0);   // Small open, summary in place
+    await wait(restore ? SWAP_MS + 100 : needsRoll ? MOVE_MS + 50 : 0);   // Small open, summary in place
     await celebrate(slide, () => advance(card));
 
     await wait(4000);
@@ -467,7 +518,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
       runSlides();
     }).observe(screen, { attributes: true, attributeFilter: ['data-lp-state', 'data-lp-type'] });
   }
-  flToggle?.addEventListener('click', () => setState(screen.dataset.lpState === 'small' ? 'hidden' : 'small'));
+  flToggle?.addEventListener('click', () => setState(targetState() === 'small' ? 'hidden' : 'small'));
   // Full on the shown summary's card (the join card: the first promo not joined)
   const openShown = () => {
     const s = slides[slideIndex];
