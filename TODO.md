@@ -14,7 +14,8 @@
 - [x] Animated backgrounds
 
 ## Promotions
-- [ ] Change Super Raffles to not be Rewards Burst
+- [x] Change Super Raffles to not be Rewards Burst
+- [ ] Super Raffles background (placeholder navy gradient for now)
 
 ## Icons
 - [x] Icon style

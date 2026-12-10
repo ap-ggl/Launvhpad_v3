@@ -8,6 +8,9 @@
   const PROMOS = {
     // fx 'bokeh': gold bokeh dots drifting over the bg artwork (Figma card Background 7247:81476)
     rb: { name: 'Rewards Burst!', bg: 'assets/promo-bg-rewards-burst.jpg', fx: 'bokeh', spin: 'assets/promo-bg-rewards-burst-bokeh.png', logo: 'assets/promo-logo-rewards-burst.png' },
+    // A promotion of its own, not part of a campaign: its own logo on the card, no campaign logo in Compact
+    // (the summary shows its icon throughout). No artwork yet: no bg = a plain gradient (css .card-bg--plain)
+    sr: { name: 'Super Raffles', logo: 'assets/promo-logo-super-raffles.png' },
   };
 
   const RAFFLE_PRIZES = {
@@ -31,7 +34,7 @@
 
   const CARDS = [
     {
-      id: 'promo-raffles', name: 'Super Raffles', title: 'Rewards Burst - Super Raffles', promo: 'rb', icon: 'raffles',
+      id: 'promo-raffles', name: 'Super Raffles', title: 'Super Raffles', promo: 'sr', icon: 'raffles',
     participation: 'joined',
       countdown: RUNNING,
       stats: [{ label: 'MY TICKETS', value: '3' }],
@@ -245,7 +248,8 @@
   const cardBg = promo => (promo.fx === 'bokeh'
     ? `<div class="card-bg card-bg--bokeh" aria-hidden="true"><img src="${promo.bg}" alt="">`
       + `${promo.spin ? `<img class="card-bg__spin" src="${promo.spin}" alt="">` : ''}${bokeh()}</div>`
-    : `<div class="card-bg" aria-hidden="true"><img src="${promo.bg}" alt=""></div>`);
+    : promo.bg ? `<div class="card-bg" aria-hidden="true"><img src="${promo.bg}" alt=""></div>`
+      : '<div class="card-bg card-bg--plain" aria-hidden="true"></div>');
 
   // Figma "Promo Card - Raffles" 7247:81472: artwork background, title, then Main + section handles.
   // The body scrolls as a whole when the card is short (data-flow-below, js/lobby.js promoAccordion).

@@ -717,7 +717,7 @@ img { display: block; }
   transition: opacity 1s ease;
 }
 .fl-slide.is-logo .fl-open__logo { opacity: 1; }
-.fl-slide.is-logo .fl-open__icon { opacity: 0; }
+.fl-slide.is-logo:has(.fl-open__logo) .fl-open__icon { opacity: 0; }   /* no campaign logo (Super Raffles): icon throughout */
 .fl-open__logo img { position: absolute; }
 .fl-open__logo-rb { top: 13.68%; left: 1.35%; width: 97.36%; height: 72.93%; }
 .fl-open__info {
@@ -1043,6 +1043,9 @@ img { display: block; }
   pointer-events: none;
 }
 .card-bg img { width: 100%; height: 100%; object-fit: cover; }
+/* A promo without artwork yet (PROMOS entry with no bg, e.g. Super Raffles): placeholder, my design — a navy glow
+   taken from its logo's blues */
+.card-bg--plain { background: radial-gradient(ellipse 90% 60% at 50% 35%, #0b5c91 0%, #063a66 45%, #02101f 100%); }
 /* Animated background (js/cards.js cardBg, PROMOS fx 'bokeh'; my design, not in Figma): the promo artwork with
    bokeh dots in the artwork's own bokeh colours (champagne gold, lavender) shooting across the card: each <i> is a
    card-sized layer (so translate % = % of the card) carrying its dot in a straight line from outside one edge to

@@ -73,13 +73,13 @@
                (js/lobby.js, data-pos). The number is copied from the card's stats cell named in data-stat;
                tapping opens Full on data-card. Campaign logo and promo icon share one box: logo for the
                first 3s, then the icon fades in over 1s (.is-logo on the slide; Floating only). The name
-               (the card's title, js) shows in Dropdown only. -->
+               (the card's title, js) shows in Dropdown only. A promo that isn't part of a campaign (Super
+               Raffles) has no logo: its summary shows the icon throughout (css). -->
           <button class="fl-open" type="button" aria-label="Open Super Raffles" data-node-id="7308:54516">
             <span class="fl-open__slides" aria-hidden="true">
-              <span class="fl-slide" data-card="promo-raffles" data-stat="MY TICKETS" data-promo="rb" data-name="Super Raffles">
+              <span class="fl-slide" data-card="promo-raffles" data-stat="MY TICKETS" data-promo="sr" data-name="Super Raffles">
                 <span class="fl-open__name"></span>
                 <span class="fl-open__mark">
-                  <span class="fl-open__logo"><img class="fl-open__logo-rb" src="assets/floating/logo-rewards-burst.svg" alt=""></span>
                   <span class="fl-open__icon promo-ico" data-icon="raffles"></span>
                 </span>
                 <span class="fl-open__info"><strong></strong><span>TICKETS</span><span class="fl-open__lowbet"></span><span class="fl-open__ended">ENDED</span></span>
