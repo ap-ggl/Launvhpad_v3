@@ -202,19 +202,29 @@
 
   // Card background: the promo artwork, plus an animation over it (PROMOS fx). Bokeh: gold light dots
   // falling, veering about at random on the way, jiggling and breathing (css .card-bg--bokeh; transform and opacity only, and only the
-  // top card in Full moves). Each dot has a depth d (0 = near, 1 = far): near dots are small, crisp-edged with a
-  // brighter rim, more opaque, fall faster and veer further; far ones are bigger, soft-edged (no rim), fainter and slower.
+  // top card in Full moves). Each dot drifts toward and away from the camera between two looks: small, crisp-edged
+  // with a brighter rim and more opaque (in focus), and large, soft-edged and fainter (out of focus), some
+  // changing colour (champagne gold / lavender) on the way.
   // Sizes, places and timings are random but seeded, so every render matches.
   const BOKEH_N = 14;
   const bokeh = () => {
     let seed = 7;
     const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const px = a => `${((r() * 2 - 1) * a).toFixed(0)}px`;   // a random offset within ±a
+    const GOLD = '255,212,150', GOLD_RIM = '255,234,196', LAV = '186,140,255', LAV_RIM = '214,186,255';
+    // Each dot's two looks (css: ::before in focus, ::after out of focus) at depth d (0 = crisp, 1 = soft):
+    // edge, rim, strength and colour; lavender is drawn fainter
+    const look = (n, d, lav) => `--e${n}:${(97 - d * 55).toFixed(0)}%;--rim${n}:${(0.95 - d * 0.75).toFixed(2)};`
+      + `--o${n}:${((1 - d * 0.65) * (lav ? 0.6 : 1)).toFixed(2)};--c${n}:${lav ? LAV : GOLD};--cr${n}:${lav ? LAV_RIM : GOLD_RIM};`;
     return Array.from({ length: BOKEH_N }, (_, k) => {
-      const d = r(), size = (10 + d * 30 + r() * 8) * 2, fall = 7 + d * 9;   // near dots fall faster
-      const roam = 30 + (1 - d) * 50, wander = 5 + d * 5, jig = 8 + (1 - d) * 12;   // ...and veer further and quicker
-      return `<i style="--x:${(2 + (k + r()) * 90 / BOKEH_N).toFixed(1)}%;--s:${size.toFixed(1)}px;`
-        + `--e:${(97 - d * 55).toFixed(0)}%;--rim:${(0.95 - d * 0.75).toFixed(2)};--o:${(1 - d * 0.65).toFixed(2)};`
+      const dn = r() * 0.35, df = 0.65 + r() * 0.35;   // in-focus and out-of-focus depths
+      const small = (10 + dn * 30 + r() * 8) * 2, size = (10 + df * 30 + r() * 8) * 2;   // 20–43px ↔ 59–96px
+      // colour on the way: gold → lavender, lavender → gold, or gold throughout
+      const [lavNear, lavFar] = [[false, true], [true, false], [false, false]][k % 3];
+      const fall = 7 + r() * 9, roam = 30 + r() * 50, wander = 5 + r() * 5, jig = 8 + r() * 12;
+      return `<i style="--x:${(2 + (k + r()) * 90 / BOKEH_N).toFixed(1)}%;--s:${size.toFixed(1)}px;--k:${(small / size).toFixed(2)};`
+        + look(1, dn, lavNear) + look(2, df, lavFar)
+        + `--drift:${(4 + r() * 5).toFixed(1)}s;--at2:${(-r() * 9).toFixed(1)}s;`
         + `--fall:${fall.toFixed(1)}s;--wander:${wander.toFixed(1)}s;--at:${(-r() * fall).toFixed(1)}s;`
         + `--x1:${px(roam)};--y1:${px(roam / 2)};--x2:${px(roam)};--y2:${px(roam / 2)};--x3:${px(roam)};--y3:${px(roam / 2)};`
         + `--jig:${(2 + r() * 2.5).toFixed(1)}s;--jx:${px(jig)};--jy:${px(jig)};--pulse:${(2.5 + r() * 3).toFixed(1)}s"></i>`;

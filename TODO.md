@@ -13,6 +13,9 @@
 ## Full size
 - [ ] Animated backgrounds
 
+## Promotions
+- [ ] Change Super Raffles to not be Rewards Burst
+
 ## Icons
 - [x] Icon style
 
