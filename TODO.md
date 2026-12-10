@@ -14,7 +14,7 @@
 - [ ] Animated backgrounds
 
 ## Icons
-- [ ] Icon style
+- [x] Icon style
 
 ## Prototype controls
 - [ ] Add and remove promotions

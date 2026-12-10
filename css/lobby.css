@@ -1677,10 +1677,18 @@ img { display: block; }
   object-fit: contain;
 }
 
-/* Mono promo icons outside the cards (js/mono-icons.js fills them): Dropdown Compact, Floating summaries.
-   White. Base style has zero specificity so each spot's own positioning wins. */
-:where(.mono-ico) { display: block; position: relative; color: #fff; }
-.mono-ico > svg { display: block; width: 100%; height: 100%; }
+/* Two-tone promo icons outside the cards (js/promo-icons.js fills them): Dropdown Compact, Floating summaries.
+   Base style has zero specificity so each spot's own positioning wins. */
+:where(.promo-ico) { display: block; position: relative; }
+.promo-ico > svg { display: block; width: 100%; height: 100%; }
+
+/* The icons' "_Colored" parts (fill currentColor) follow the promo's status (data-status on the card /
+   summary, from resolveStatus): not joined = white, joined = green, ended = grey,
+   not available / min bet not met = red. */
+:is(.stats-bar__icon, .promo-ico) { color: var(--white); }
+[data-status="active"] :is(.stats-bar__icon, .promo-ico) { color: var(--status-ok); }
+[data-status="ended"] :is(.stats-bar__icon, .promo-ico) { color: var(--gray-mid); }
+:is([data-status="unsupported"], [data-status="lowbet"]) :is(.stats-bar__icon, .promo-ico) { color: var(--status-blocked); }
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -1731,7 +1739,7 @@ img { display: block; }
 /* Mono promo icon: 31px, white (Figma 7247:81507: its gold fill is switched off). Figma's slot is 39×40 (7247:81505); here it is 40 wide
    (1px more right padding) so the two flexible columns beside it get whole pixels — a 39px slot put the
    icon on a half pixel, and it visibly snapped when a card's transition ended. */
-.stats-bar__icon { flex: none; width: 40px; height: 40px; padding: 4px 5px 4px 4px; color: var(--white); }
+.stats-bar__icon { flex: none; width: 40px; height: 40px; padding: 4px 5px 4px 4px; }
 .stats-bar__icon > svg { display: block; width: 31px; height: 31px; }
 .stats-bar__stats {
   flex: 1 0 0;

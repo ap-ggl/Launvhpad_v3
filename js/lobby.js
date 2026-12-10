@@ -453,6 +453,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     s.querySelector('.fl-open__lowbet').innerHTML = `INCREASE BET TO <br>${card.minBet}`;   // one line in Dropdown (css)
     s.classList.toggle('is-lowbet', status === 'lowbet');
     s.classList.toggle('is-ended', status === 'ended');
+    s.dataset.status = status;   // colours the promo icon (css)
   };
   slides.forEach(s => {
     const card = promos().find(c => c.id === s.dataset.card);
@@ -885,6 +886,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     const el = document.getElementById(card.id);
     if (!el) return;
     el.querySelector('.promo-status-row').innerHTML = api.promoStatus(card, minBetMet);
+    el.dataset.status = api.resolveStatus(card, minBetMet);   // colours the promo icon (css)
     // Let the launchpad summaries follow (Floating Compact: LowBet card)
     document.dispatchEvent(new CustomEvent('lp:status', { detail: { card, status: api.resolveStatus(card, minBetMet) } }));
   };

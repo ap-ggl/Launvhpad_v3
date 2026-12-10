@@ -107,7 +107,7 @@
   const statsBar = card => `
     <div class="stats-bar" data-node-id="7247:81484">
       <div class="stats-bar__time">${countdown(card.countdown)}</div>
-      <span class="stats-bar__icon" aria-hidden="true">${window.monoIcon(card.icon)}</span>
+      <span class="stats-bar__icon" aria-hidden="true">${window.promoIcon(card.icon)}</span>
       <div class="stats-bar__stats">${card.stats.map(s =>
         `<div class="stats-bar__stat"><span>${s.label}</span><strong>${s.value}</strong></div>`).join('')}</div>
     </div>`;
@@ -229,7 +229,7 @@
   const promoCard = card => {
     const promo = PROMOS[card.promo];
     return `
-    <article class="promo-card" id="${card.id}" aria-label="${card.name}" data-node-id="7247:81472">
+    <article class="promo-card" id="${card.id}" aria-label="${card.name}" data-status="${resolveStatus(card, true)}" data-node-id="7247:81472">
       ${cardBg(promo)}
       ${cardTitle(card.title)}
       <div class="promo-card__body" data-flow-below="560">
