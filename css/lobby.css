@@ -1016,6 +1016,7 @@ img { display: block; }
   line-height: 16px;
   text-align: center;
   text-transform: uppercase;
+  color: var(--accent-1-bright);   /* Figma 7247:81480: accent_1 - bright */
 }
 
 /* Fills Full between the 12px top padding and the deck dots */
@@ -1727,10 +1728,10 @@ img { display: block; }
   display: flex;
   justify-content: center;
 }
-/* Mono promo icon: 31px, gold. Figma's slot is 39×40 (7247:81505); here it is 40 wide
+/* Mono promo icon: 31px, white (Figma 7247:81507: its gold fill is switched off). Figma's slot is 39×40 (7247:81505); here it is 40 wide
    (1px more right padding) so the two flexible columns beside it get whole pixels — a 39px slot put the
    icon on a half pixel, and it visibly snapped when a card's transition ended. */
-.stats-bar__icon { flex: none; width: 40px; height: 40px; padding: 4px 5px 4px 4px; color: var(--accent-1-mid); }
+.stats-bar__icon { flex: none; width: 40px; height: 40px; padding: 4px 5px 4px 4px; color: var(--white); }
 .stats-bar__icon > svg { display: block; width: 31px; height: 31px; }
 .stats-bar__stats {
   flex: 1 0 0;
@@ -1995,7 +1996,10 @@ img { display: block; }
   transition: width 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 .deck-dots i.is-active { width: 60.689px; }
-.deck-dots i.is-not-joined { background: var(--status-ok); }   /* promo not joined yet */
+/* Promo status (js cardDeck markDots): not joined = the default white, joined and active = green,
+   not active (ended, not on this game, min bet not met) = red */
+.deck-dots i.is-active-promo { background: var(--status-ok); }
+.deck-dots i.is-blocked { background: var(--status-blocked); }
 
 :focus-visible { outline: 2px solid var(--accent-1-bright); outline-offset: 2px; }
 

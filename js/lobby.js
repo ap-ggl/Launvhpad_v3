@@ -995,13 +995,18 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   const cards = [...list.children];
   const dots = document.querySelector('.deck-dots');
   cards.forEach(() => dots?.append(document.createElement('i')));
-  // A card's dot is green while its promo isn't joined (participation panel / Join button → lp:status)
+  // A card's dot shows its promo's status (participation panel / Join button / min bet switch → lp:status):
+  // white = not joined, green = joined and active, red = not active (ended, not on this game, min bet not met)
+  const minBetMet = () => document.getElementById('toggle-minbet')?.getAttribute('aria-pressed') !== 'false';
+  const statusOf = new Map();
   const markDots = () => dots?.querySelectorAll('i').forEach((d, k) => {
-    const c = window.promoCards?.list.find(x => x.id === cards[k].id);
-    d.classList.toggle('is-not-joined', c?.participation === 'not-joined' && !c.ended);
+    const api = window.promoCards, c = api?.list.find(x => x.id === cards[k].id);
+    const st = statusOf.get(cards[k].id) || (c && api.resolveStatus(c, minBetMet()));
+    d.classList.toggle('is-active-promo', st === 'active');
+    d.classList.toggle('is-blocked', !!st && st !== 'active' && st !== 'join');
   });
   markDots();
-  document.addEventListener('lp:status', markDots);
+  document.addEventListener('lp:status', ({ detail: { card, status } }) => { statusOf.set(card.id, status); markDots(); });
   // Deck position of each card relative to the top one: 0 = top, 1–2 peek out behind it, the rest wait
   // hidden at the back. Swiping always advances, so the old top card becomes the last one.
   const layoutDeck = () => {
