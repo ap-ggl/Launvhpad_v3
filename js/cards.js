@@ -31,6 +31,32 @@
 
   // Countdowns start from these values and tick down (js/lobby.js)
   const RUNNING = { d: '00', h: '01', m: '25', s: '36', label: 'Ends: 01.12.30 23:59' };
+  const ENDED = { d: '00', h: '00', m: '00', s: '00', label: 'Ended: 01.12.25 23:59' };
+
+  // Rewards Burst runs its tournament weekly and its prize drops monthly: the current one, plus last
+  // week's / month's, which has ended (joined, so its Ended summary shows in Compact)
+  const TOURNAMENT = {
+    promo: 'rb', icon: 'trophy',
+    stats: [{ label: 'MY SCORE', value: '1563' }, { label: 'MY POSITION', value: '15' }],
+    attraction: { label: 'Prize Pool', value: '€1 000 000.00' }, minBet: '€0.20',
+    sections: [
+      { key: 'prizes', label: 'Prizes', body: () => prizesSection(TOURNAMENT_PRIZES) },
+      { key: 'games', label: 'Games', body: () => gamesSection() },
+      { key: 'leaderboard', label: 'Leaderboard', body: () => winnersSection({ ranked: true, me: ['475', 'My Name', '1000'] }) },
+      { key: 'rules', label: 'Rules', body: () => rulesSection() },
+    ],
+  };
+  const PRIZE_DROPS = {
+    promo: 'rb', icon: 'box',
+    stats: [{ label: 'TOP PRIZE', value: '€ 10,000' }, { label: 'PRIZES LEFT', value: '250' }],
+    attraction: { label: 'Prize Pool', value: '€1 000 000.00' }, minBet: '€0.20',
+    sections: [
+      { key: 'prizes', label: 'Prizes', body: () => prizesSection(RAFFLE_PRIZES) },
+      { key: 'games', label: 'Games', body: () => gamesSection() },
+      { key: 'winners', label: 'Winners', body: () => winnersSection({ ranked: false, me: ['My Name', '1000'] }) },
+      { key: 'rules', label: 'Rules', body: () => rulesSection() },
+    ],
+  };
 
   const CARDS = [
     {
@@ -47,30 +73,20 @@
       ],
     },
     {
-      id: 'promo-tournament', name: 'Tournament', title: 'Rewards Burst - Tournament', promo: 'rb', icon: 'trophy',
-    participation: 'not-joined',
-      countdown: RUNNING,
-      stats: [{ label: 'MY SCORE', value: '1563' }, { label: 'MY POSITION', value: '15' }],
-      attraction: { label: 'Prize Pool', value: '€1 000 000.00' }, minBet: '€0.20',
-      sections: [
-        { key: 'prizes', label: 'Prizes', body: () => prizesSection(TOURNAMENT_PRIZES) },
-        { key: 'games', label: 'Games', body: () => gamesSection() },
-        { key: 'leaderboard', label: 'Leaderboard', body: () => winnersSection({ ranked: true, me: ['475', 'My Name', '1000'] }) },
-        { key: 'rules', label: 'Rules', body: () => rulesSection() },
-      ],
+      ...TOURNAMENT, id: 'promo-tournament', name: 'Tournament Week 12', title: 'Rewards Burst - Tournament Week 12',
+      participation: 'not-joined', countdown: RUNNING,
     },
     {
-      id: 'promo-prizedrops', name: 'Prize Drops', title: 'Rewards Burst - Prize Drops', promo: 'rb', icon: 'box',
-    participation: 'not-available',
-      countdown: RUNNING,
-      stats: [{ label: 'TOP PRIZE', value: '€ 10,000' }, { label: 'PRIZES LEFT', value: '250' }],
-      attraction: { label: 'Prize Pool', value: '€1 000 000.00' }, minBet: '€0.20',
-      sections: [
-        { key: 'prizes', label: 'Prizes', body: () => prizesSection(RAFFLE_PRIZES) },
-        { key: 'games', label: 'Games', body: () => gamesSection() },
-        { key: 'winners', label: 'Winners', body: () => winnersSection({ ranked: false, me: ['My Name', '1000'] }) },
-        { key: 'rules', label: 'Rules', body: () => rulesSection() },
-      ],
+      ...TOURNAMENT, id: 'promo-tournament-w11', name: 'Tournament Week 11', title: 'Rewards Burst - Tournament Week 11',
+      participation: 'joined', ended: true, countdown: ENDED,
+    },
+    {
+      ...PRIZE_DROPS, id: 'promo-prizedrops', name: 'Prize Drops Month 5', title: 'Rewards Burst - Prize Drops Month 5',
+      participation: 'not-available', countdown: RUNNING,
+    },
+    {
+      ...PRIZE_DROPS, id: 'promo-prizedrops-m4', name: 'Prize Drops Month 4', title: 'Rewards Burst - Prize Drops Month 4',
+      participation: 'joined', ended: true, countdown: ENDED,
     },
   ];
 
