@@ -1135,17 +1135,22 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     const d = deckDrag, dx = e.clientX - d.x, dy = e.clientY - d.y;
     if (!d.active) {
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-      if (Math.abs(dy) > Math.abs(dx) || cards.length < 4) { deckDrag = null; return; }   // vertical: not a swipe
+      if (Math.abs(dy) > Math.abs(dx) || cards.length < 2) { deckDrag = null; return; }   // vertical: not a swipe
       d.active = true;
       hintDone = true;   // they've found the swipe: no hint this visit
       d.mode = dx < 0 ? 'next' : 'prev';   // direction is fixed for the rest of the drag
       const at = k => cards[(current + k + cards.length) % cards.length];
+      // With fewer than four cards the places overlap (3: the card at the back is also the previous one;
+      // 2: the next is also the previous one): each card plays one part only
       d.next = at(1); d.third = at(2);
+      if (d.third === d.top) d.third = null;
       if (d.mode === 'next') {
         d.top.classList.add('is-swiping');
         d.next.classList.add('is-revealing');
       } else {
         d.prev = at(-1);
+        if (d.third === d.prev) d.third = null;
+        if (d.next === d.prev) d.next = null;
         d.prev.classList.add('is-incoming');
         d.top.classList.add('is-revealing');
       }
@@ -1192,7 +1197,11 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
       d.top.classList.add('is-flying');
       d.top.style.transform = offLeft(-OFF);
       follow(d, 1);
-      finish(() => { select((current + 1) % cards.length); resetCard(d.top); });
+      finish(() => {
+        select((current + 1) % cards.length); resetCard(d.top);
+        // fewer than four cards: the old top card goes straight to a place in view at the back — fade it in there
+        if (d.top.dataset.stack !== 'hidden') d.top.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+      });
     } else {                   // previous card lands on top; the others settle one place down
       d.prev.classList.add('is-flying');
       follow(d, 1);
@@ -1216,7 +1225,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   function stopHint() { hinting?.cancel(); hinting = null; }
   function waitHint() {
     clearTimeout(hintTimer);
-    if (hintDone || !hintOn() || screen?.dataset.lpState !== 'full' || cards.length < 4) return;
+    if (hintDone || !hintOn() || screen?.dataset.lpState !== 'full' || cards.length < 2) return;
     hintTimer = setTimeout(playHint, HINT_IDLE);
   }
   function playHint() {

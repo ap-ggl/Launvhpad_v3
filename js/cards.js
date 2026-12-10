@@ -8,7 +8,6 @@
   const PROMOS = {
     // fx 'bokeh': gold bokeh dots drifting over the bg artwork (Figma card Background 7247:81476)
     rb: { name: 'Rewards Burst!', bg: 'assets/promo-bg-rewards-burst.jpg', fx: 'bokeh', spin: 'assets/promo-bg-rewards-burst-bokeh.png', logo: 'assets/promo-logo-rewards-burst.png' },
-    zgt: { name: 'Zero Gravity Thrillzz', bg: 'assets/promo-banner-bg-1.jpg', logo: 'assets/promo-logo-zero-gravity-thrillzz.png' },
   };
 
   const RAFFLE_PRIZES = {
@@ -67,18 +66,6 @@
         { key: 'prizes', label: 'Prizes', body: () => prizesSection(RAFFLE_PRIZES) },
         { key: 'games', label: 'Games', body: () => gamesSection() },
         { key: 'winners', label: 'Winners', body: () => winnersSection({ ranked: false, me: ['My Name', '1000'] }) },
-        { key: 'rules', label: 'Rules', body: () => rulesSection() },
-      ],
-    },
-    {
-      // Concluded campaign (not in Figma): joined, ended, zeroed timer, only Swap Tickets + Rules
-      id: 'promo-raffles-ended', name: 'Super Raffles (ended)', title: 'Zero Gravity Thrillzz - Super Raffles',
-      promo: 'zgt', icon: 'raffles', participation: 'joined', ended: true,
-      countdown: { d: '00', h: '00', m: '00', s: '00', label: 'Ended: 01.12.25 23:59' },
-      stats: [{ label: 'MY TICKETS', value: '3' }],
-      attraction: { label: 'Top Prize', value: '€10,000.00' }, minBet: '€0.20', cta: 'Swap Tickets for Prizes',
-      sections: [
-        { key: 'swap', label: 'Swap Tickets', body: () => swapSection(3) },
         { key: 'rules', label: 'Rules', body: () => rulesSection() },
       ],
     },
