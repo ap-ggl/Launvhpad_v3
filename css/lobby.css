@@ -1045,11 +1045,12 @@ img { display: block; }
 }
 .card-bg img { width: 100%; height: 100%; object-fit: cover; }
 /* Animated background (js/cards.js cardBg, PROMOS fx 'bokeh'; my design, not in Figma): the promo artwork with
-   bokeh dots in the artwork's own bokeh colours (champagne gold, lavender) falling, but not straight: each <i> is a
-   full-height column (so translateY(100%) is the card's height) carrying its dot from above the top to below the
-   bottom (transform), while it veers through a loop of three random offsets (translate, a different cycle); the
-   dot jiggles on top of that on a third, shorter cycle, so the path never quite repeats, and the whole dot
-   breathes (opacity on the <i>).
+   bokeh dots in the artwork's own bokeh colours (champagne gold, lavender) shooting across the card: each <i> is a
+   card-sized layer (so translate % = % of the card) carrying its dot in a straight line from outside one edge to
+   outside another (--ax/--ay → --bx/--by, js), any direction; some at an even speed, some bursting in fast and
+   slowing on the way out (--ease). Each time a dot has crossed, js gives it a new crossing and look
+   (animationiteration), so a new dot takes its place. The dot jiggles on top of that on a shorter cycle and the
+   whole dot breathes (opacity on the <i>).
    Each dot also drifts toward and away from the camera: it has two looks, ::before = small and in focus (crisp
    edge, brighter rim, more opaque) and ::after = large and out of focus (soft edge, fainter), each with its own
    depth and colour (set per dot by js; some dots also change colour on the way). Both layers grow from the small
@@ -1058,25 +1059,39 @@ img { display: block; }
    the top card in Full moves: the rest are paused. */
 .card-bg--bokeh {
   z-index: 0;   /* its own stacking context: the dots' z-index stays inside the background, under the content */
+  container-type: size;   /* the turning layer's size from the card's (cqw / cqh) */
+}
+/* The artwork's transparent bokeh layer (Figma 7366:77284, PROMOS spin), over the artwork and under the black fade,
+   turning slowly for extra movement. Square, its side the card's diagonal, centred, so it covers the card at
+   every angle (hypot; older browsers: 142% of the card's longer side, enough for any shape) */
+.card-bg img.card-bg__spin {   /* beats .card-bg img */
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 142cqmax;
+  width: hypot(100cqw, 100cqh);
+  height: auto;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  animation: bg-bokeh-spin 90s linear infinite;
+}
+@keyframes bg-bokeh-spin {
+  to { rotate: 360deg; }
 }
 .card-bg--bokeh i {
   position: absolute;
   z-index: 1;   /* above the card's black fade (.card-bg::after), so the dots stay bright all the way down */
-  top: 0;
-  bottom: 0;
-  left: var(--x);
-  width: var(--s);
+  inset: 0;
   animation:
-    bg-bokeh-fall var(--fall) linear var(--at) infinite,
-    bg-bokeh-wander var(--wander) ease-in-out var(--at) infinite,
+    bg-bokeh-cross var(--trip) var(--ease) var(--at) infinite,
     bg-bokeh-pulse var(--pulse) ease-in-out var(--at) infinite alternate;
 }
 .card-bg--bokeh i::before,
 .card-bg--bokeh i::after {
   content: "";
   position: absolute;
-  top: calc(-1 * var(--s) - 50px);   /* starts above view, veer included */
-  left: 0;
+  top: calc(var(--s) / -2);   /* centred on the layer's top-left corner, which the path moves about */
+  left: calc(var(--s) / -2);
   width: var(--s);
   height: var(--s);
   border-radius: 50%;
@@ -1093,15 +1108,9 @@ img { display: block; }
 }
 .card-bg--bokeh i::before { --e: var(--e1); --rim: var(--rim1); --c: var(--c1); --cr: var(--cr1); --look: bg-bokeh-focus; }
 .card-bg--bokeh i::after  { --e: var(--e2); --rim: var(--rim2); --c: var(--c2); --cr: var(--cr2); --look: bg-bokeh-blur; }
-@keyframes bg-bokeh-fall {
-  from { transform: translateY(0); }
-  to { transform: translateY(calc(100% + 2 * var(--s) + 100px)); }   /* + the veer, so it's out of view at both ends */
-}
-@keyframes bg-bokeh-wander {
-  0%, 100% { translate: 0 0; }
-  25% { translate: var(--x1) var(--y1); }
-  50% { translate: var(--x2) var(--y2); }
-  75% { translate: var(--x3) var(--y3); }
+@keyframes bg-bokeh-cross {
+  from { translate: var(--ax) var(--ay); }
+  to { translate: var(--bx) var(--by); }
 }
 @keyframes bg-bokeh-jiggle {
   from { translate: 0 0; }
@@ -1125,10 +1134,10 @@ img { display: block; }
   65% { opacity: var(--o2); }
   100% { scale: 1; opacity: var(--o2); }
 }
-.screen:not([data-lp-state="full"]) .card-bg--bokeh :is(i, i::before, i::after),
-.promo-card:not([data-stack="0"]) .card-bg--bokeh :is(i, i::before, i::after) { animation-play-state: paused; }
+.screen:not([data-lp-state="full"]) .card-bg--bokeh :is(i, i::before, i::after, .card-bg__spin),
+.promo-card:not([data-stack="0"]) .card-bg--bokeh :is(i, i::before, i::after, .card-bg__spin) { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
-  .card-bg--bokeh :is(i, i::before, i::after) { animation-play-state: paused; }
+  .card-bg--bokeh :is(i, i::before, i::after, .card-bg__spin) { animation-play-state: paused; }
 }
 .card-bg::after {
   content: "";

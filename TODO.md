@@ -11,7 +11,7 @@
 - [x] Bring up to par with floating view
 
 ## Full size
-- [ ] Animated backgrounds
+- [x] Animated backgrounds
 
 ## Promotions
 - [ ] Change Super Raffles to not be Rewards Burst

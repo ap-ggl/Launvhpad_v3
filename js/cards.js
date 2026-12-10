@@ -7,7 +7,7 @@
 
   const PROMOS = {
     // fx 'bokeh': gold bokeh dots drifting over the bg artwork (Figma card Background 7247:81476)
-    rb: { name: 'Rewards Burst!', bg: 'assets/promo-bg-rewards-burst.jpg', fx: 'bokeh', logo: 'assets/promo-logo-rewards-burst.png' },
+    rb: { name: 'Rewards Burst!', bg: 'assets/promo-bg-rewards-burst.jpg', fx: 'bokeh', spin: 'assets/promo-bg-rewards-burst-bokeh.png', logo: 'assets/promo-logo-rewards-burst.png' },
     zgt: { name: 'Zero Gravity Thrillzz', bg: 'assets/promo-banner-bg-1.jpg', logo: 'assets/promo-logo-zero-gravity-thrillzz.png' },
   };
 
@@ -200,38 +200,64 @@
       ${scrollbar}
     </div>`;
 
-  // Card background: the promo artwork, plus an animation over it (PROMOS fx). Bokeh: gold light dots
-  // falling, veering about at random on the way, jiggling and breathing (css .card-bg--bokeh; transform and opacity only, and only the
-  // top card in Full moves). Each dot drifts toward and away from the camera between two looks: small, crisp-edged
-  // with a brighter rim and more opaque (in focus), and large, soft-edged and fainter (out of focus), some
-  // changing colour (champagne gold / lavender) on the way.
-  // Sizes, places and timings are random but seeded, so every render matches.
-  const BOKEH_N = 14;
+  // Card background: the promo artwork, plus an animation over it (PROMOS fx). Bokeh: light dots shooting across
+  // the card in straight lines, edge to edge in any direction, jiggling and breathing; each one that has crossed is
+  // replaced by a new one (new crossing and look, the animationiteration listener below). css .card-bg--bokeh;
+  // transform and opacity only, and only the top card in Full moves. Each dot drifts toward and away from the
+  // camera between two looks: small, crisp-edged with a brighter rim and more opaque (in focus), and large,
+  // soft-edged and fainter (out of focus), some changing colour (champagne gold / lavender) on the way.
+  // The first set is random but seeded, so every render starts the same. Under the dots (and the black fade), a
+  // promo can add a transparent bokeh layer that slowly turns (PROMOS spin; Figma 7366:77284, css .card-bg__spin).
+  const BOKEH_N = 20;
+  const GOLD = '255,212,150', GOLD_RIM = '255,234,196', LAV = '186,140,255', LAV_RIM = '214,186,255';
+  // One look (css: 1 = ::before in focus, 2 = ::after out of focus) at depth d (0 = crisp, 1 = soft): edge, rim,
+  // strength and colour; lavender is drawn fainter
+  const depth = (n, d, lav) => ({
+    [`--e${n}`]: `${(97 - d * 55).toFixed(0)}%`, [`--rim${n}`]: (0.95 - d * 0.75).toFixed(2),
+    [`--o${n}`]: ((1 - d * 0.65) * (lav ? 0.6 : 1)).toFixed(2),
+    [`--c${n}`]: lav ? LAV : GOLD, [`--cr${n}`]: lav ? LAV_RIM : GOLD_RIM,
+  });
+  // A dot's look: sizes of both looks and their depths; colour on the way (by kind 0–2): gold → lavender,
+  // lavender → gold, or gold throughout
+  const dotLook = (r, kind) => {
+    const dn = r() * 0.35, df = 0.65 + r() * 0.35;   // in-focus and out-of-focus depths
+    const small = (10 + dn * 30 + r() * 8) * 2, size = (10 + df * 30 + r() * 8) * 2;   // 20–43px ↔ 59–96px
+    const [lavNear, lavFar] = [[false, true], [true, false], [false, false]][kind];
+    return { '--s': `${size.toFixed(1)}px`, '--k': (small / size).toFixed(2), ...depth(1, dn, lavNear), ...depth(2, df, lavFar) };
+  };
+  // A crossing: from a point outside one edge to a point outside another (far enough out for the biggest dot),
+  // as % of the card — mostly the opposite edge, else a neighbouring one, both ends then in the halves away from
+  // each other, so it never just clips a corner; half at an even speed, half bursting in and slowing on the way out. Sides: 0 left, 1 right, 2 top, 3 bottom
+  const crossing = r => {
+    const side = Math.floor(r() * 4), opposite = side ^ 1;
+    const exit = r() < 0.65 ? opposite : (side < 2 ? 2 : 0) + Math.floor(r() * 2);
+    const along = (sd, far) => `${(far ? (sd === 1 || sd === 3 ? 50 + r() * 50 : r() * 50) : r() * 100).toFixed(0)}%`;
+    // a point on edge sd; when the other end is on a neighbouring edge, in the half away from it
+    const at = (sd, from) => {
+      const t = from == null || from === (sd ^ 1) ? along(sd) : along(from ^ 1, true);
+      return [['-30%', t], ['130%', t], [t, '-20%'], [t, '120%']][sd];
+    };
+    const [ax, ay] = at(side, exit), [bx, by] = at(exit, side);
+    return { '--ax': ax, '--ay': ay, '--bx': bx, '--by': by, '--ease': r() < 0.5 ? 'linear' : 'cubic-bezier(0.2, 0.6, 0.45, 1)' };
+  };
   const bokeh = () => {
     let seed = 7;
     const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const px = a => `${((r() * 2 - 1) * a).toFixed(0)}px`;   // a random offset within ±a
-    const GOLD = '255,212,150', GOLD_RIM = '255,234,196', LAV = '186,140,255', LAV_RIM = '214,186,255';
-    // Each dot's two looks (css: ::before in focus, ::after out of focus) at depth d (0 = crisp, 1 = soft):
-    // edge, rim, strength and colour; lavender is drawn fainter
-    const look = (n, d, lav) => `--e${n}:${(97 - d * 55).toFixed(0)}%;--rim${n}:${(0.95 - d * 0.75).toFixed(2)};`
-      + `--o${n}:${((1 - d * 0.65) * (lav ? 0.6 : 1)).toFixed(2)};--c${n}:${lav ? LAV : GOLD};--cr${n}:${lav ? LAV_RIM : GOLD_RIM};`;
     return Array.from({ length: BOKEH_N }, (_, k) => {
-      const dn = r() * 0.35, df = 0.65 + r() * 0.35;   // in-focus and out-of-focus depths
-      const small = (10 + dn * 30 + r() * 8) * 2, size = (10 + df * 30 + r() * 8) * 2;   // 20–43px ↔ 59–96px
-      // colour on the way: gold → lavender, lavender → gold, or gold throughout
-      const [lavNear, lavFar] = [[false, true], [true, false], [false, false]][k % 3];
-      const fall = 7 + r() * 9, roam = 30 + r() * 50, wander = 5 + r() * 5, jig = 8 + r() * 12;
-      return `<i style="--x:${(2 + (k + r()) * 90 / BOKEH_N).toFixed(1)}%;--s:${size.toFixed(1)}px;--k:${(small / size).toFixed(2)};`
-        + look(1, dn, lavNear) + look(2, df, lavFar)
-        + `--drift:${(4 + r() * 5).toFixed(1)}s;--at2:${(-r() * 9).toFixed(1)}s;`
-        + `--fall:${fall.toFixed(1)}s;--wander:${wander.toFixed(1)}s;--at:${(-r() * fall).toFixed(1)}s;`
-        + `--x1:${px(roam)};--y1:${px(roam / 2)};--x2:${px(roam)};--y2:${px(roam / 2)};--x3:${px(roam)};--y3:${px(roam / 2)};`
-        + `--jig:${(2 + r() * 2.5).toFixed(1)}s;--jx:${px(jig)};--jy:${px(jig)};--pulse:${(2.5 + r() * 3).toFixed(1)}s"></i>`;
+      const trip = 3.5 + r() * 4.5, jig = 10 + r() * 15;   // a crossing's time stays with the dot (see the listener)
+      const v = {
+        ...dotLook(r, k % 3), ...crossing(r),
+        '--trip': `${trip.toFixed(1)}s`, '--at': `${(-r() * trip).toFixed(1)}s`,
+        '--drift': `${(4 + r() * 5).toFixed(1)}s`, '--at2': `${(-r() * 9).toFixed(1)}s`,
+        '--jig': `${(1.5 + r() * 2).toFixed(1)}s`, '--jx': px(jig), '--jy': px(jig), '--pulse': `${(2.5 + r() * 3).toFixed(1)}s`,
+      };
+      return `<i style="${Object.entries(v).map(([n, x]) => `${n}:${x}`).join(';')}"></i>`;
     }).join('');
   };
   const cardBg = promo => (promo.fx === 'bokeh'
-    ? `<div class="card-bg card-bg--bokeh" aria-hidden="true"><img src="${promo.bg}" alt="">${bokeh()}</div>`
+    ? `<div class="card-bg card-bg--bokeh" aria-hidden="true"><img src="${promo.bg}" alt="">`
+      + `${promo.spin ? `<img class="card-bg__spin" src="${promo.spin}" alt="">` : ''}${bokeh()}</div>`
     : `<div class="card-bg" aria-hidden="true"><img src="${promo.bg}" alt=""></div>`);
 
   // Figma "Promo Card - Raffles" 7247:81472: artwork background, title, then Main + section handles.
@@ -260,6 +286,13 @@
 
   const list = document.getElementById('promo-list');
   if (list) list.innerHTML = CARDS.map(promoCard).join('');
+  // A bokeh dot that has crossed the card comes back as a new one: new crossing and look (its timings stay, so
+  // the animation carries on without a jump)
+  list?.addEventListener('animationiteration', e => {
+    if (e.animationName !== 'bg-bokeh-cross') return;
+    const v = { ...dotLook(Math.random, Math.floor(Math.random() * 3)), ...crossing(Math.random) };
+    Object.entries(v).forEach(([n, x]) => e.target.style.setProperty(n, x));
+  });
 
   // For the participation controls (js/lobby.js): the cards' data and the status component
   window.promoCards = { list: CARDS, promoStatus, resolveStatus };
