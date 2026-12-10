@@ -998,14 +998,15 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   const dots = document.querySelector('.deck-dots');
   cards.forEach(() => dots?.append(document.createElement('i')));
   // A card's dot shows its promo's status (participation panel / Join button / min bet switch → lp:status):
-  // white = not joined, green = joined and active, red = not active (ended, not on this game, min bet not met)
+  // white = not joined, green = joined and active, grey = ended, red = not active (not on this game, min bet not met)
   const minBetMet = () => document.getElementById('toggle-minbet')?.getAttribute('aria-pressed') !== 'false';
   const statusOf = new Map();
   const markDots = () => dots?.querySelectorAll('i').forEach((d, k) => {
     const api = window.promoCards, c = api?.list.find(x => x.id === cards[k].id);
     const st = statusOf.get(cards[k].id) || (c && api.resolveStatus(c, minBetMet()));
     d.classList.toggle('is-active-promo', st === 'active');
-    d.classList.toggle('is-blocked', !!st && st !== 'active' && st !== 'join');
+    d.classList.toggle('is-ended', st === 'ended');
+    d.classList.toggle('is-blocked', st === 'unsupported' || st === 'lowbet');
   });
   markDots();
   document.addEventListener('lp:status', ({ detail: { card, status } }) => { statusOf.set(card.id, status); markDots(); });

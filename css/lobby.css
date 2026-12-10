@@ -1046,6 +1046,12 @@ img { display: block; }
 /* A promo without artwork yet (PROMOS entry with no bg, e.g. Super Raffles): placeholder, my design — a navy glow
    taken from its logo's blues */
 .card-bg--plain { background: radial-gradient(ellipse 90% 60% at 50% 35%, #0b5c91 0%, #063a66 45%, #02101f 100%); }
+/* Ended promos (data-status, js): the background goes grey and still — artwork, placeholder background and
+   bokeh layer desaturated (static, so the filter is drawn once), the bokeh layer stops turning and the bokeh
+   dots are off. The logo keeps its colours. */
+.promo-card[data-status="ended"] :is(.card-bg > img, .card-bg--plain) { filter: grayscale(1); }
+.promo-card[data-status="ended"] .card-bg__spin { animation-play-state: paused; }
+.promo-card[data-status="ended"] .card-bg--bokeh i { display: none; }
 /* Animated background (js/cards.js cardBg, PROMOS fx 'bokeh'; my design, not in Figma): the promo artwork with
    bokeh dots in the artwork's own bokeh colours (champagne gold, lavender) shooting across the card: each <i> is a
    card-sized layer (so translate % = % of the card) carrying its dot in a straight line from outside one edge to
@@ -2035,9 +2041,10 @@ img { display: block; }
 }
 .deck-dots i.is-active { width: 60.689px; }
 /* Promo status (js cardDeck markDots): not joined = the default white, joined and active = green,
-   not active (ended, not on this game, min bet not met) = red */
+   ended = grey, not active (not on this game, min bet not met) = red */
 .deck-dots i.is-active-promo { background: var(--status-ok); }
 .deck-dots i.is-blocked { background: var(--status-blocked); }
+.deck-dots i.is-ended { background: var(--gray-mid); }
 
 :focus-visible { outline: 2px solid var(--accent-1-bright); outline-offset: 2px; }
 
