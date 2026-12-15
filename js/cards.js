@@ -9,8 +9,9 @@
     // fx 'bokeh': gold bokeh dots drifting over the bg artwork (Figma card Background 7247:81476)
     rb: { name: 'Rewards Burst!', bg: 'assets/promo-bg-rewards-burst.jpg', fx: 'bokeh', spin: 'assets/promo-bg-rewards-burst-bokeh.png', logo: 'assets/promo-logo-rewards-burst.png' },
     // A promotion of its own, not part of a campaign: its own logo on the card, no campaign logo in Compact
-    // (the summary shows its icon throughout). No artwork yet: no bg = a plain gradient (css .card-bg--plain)
-    sr: { name: 'Super Raffles', logo: 'assets/promo-logo-super-raffles.png' },
+    // (the summary shows its icon throughout). Artwork supplied by the user (not from Figma).
+    // A promo without bg gets a plain gradient (css .card-bg--plain).
+    sr: { name: 'Super Raffles', bg: 'assets/promo-bg-super-raffles.jpg', logo: 'assets/promo-logo-super-raffles.png' },
   };
 
   const RAFFLE_PRIZES = {

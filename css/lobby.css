@@ -1043,8 +1043,7 @@ img { display: block; }
   pointer-events: none;
 }
 .card-bg img { width: 100%; height: 100%; object-fit: cover; }
-/* A promo without artwork yet (PROMOS entry with no bg, e.g. Super Raffles): placeholder, my design — a navy glow
-   taken from its logo's blues */
+/* A promo without artwork yet (PROMOS entry with no bg): placeholder, my design — a navy glow */
 .card-bg--plain { background: radial-gradient(ellipse 90% 60% at 50% 35%, #0b5c91 0%, #063a66 45%, #02101f 100%); }
 /* Ended promos (data-status, js): the background goes grey and still — artwork, placeholder background and
    bokeh layer desaturated (static, so the filter is drawn once), the bokeh layer stops turning and the bokeh
