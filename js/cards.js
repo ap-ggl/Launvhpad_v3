@@ -13,8 +13,9 @@
     // A promo without bg gets a plain gradient (css .card-bg--plain).
     sr: { name: 'Super Raffles', bg: 'assets/promo-bg-super-raffles.jpg', logo: 'assets/promo-logo-super-raffles.png' },
     // Mini Games (Figma "LaunchpadCards_FullSize_MiniGames01" 7390:2516): no logo on the card; the artwork
-    // (7390:2566) with a layer of floating shapes over it (7390:2567, PROMOS layer: still, turned and blurred)
-    dw: { name: 'Daily Wheel', bg: 'assets/promo-bg-mini-games.jpg', layer: 'assets/promo-bg-mini-games-shapes.png' },
+    // (7390:2566, its exposure −0.54 already in the file) with floating 3D shapes crossing it (fx 'shapes'; in
+    // Figma a still layer, 7390:2567). sheet: 4×4 sprites (user-supplied, Figma's exposure −0.37 and blur baked in).
+    dw: { name: 'MiniGames', bg: 'assets/promo-bg-mini-games.jpg', fx: 'shapes', sheet: 'assets/mini-games/shapes.png' },
   };
 
   const RAFFLE_PRIZES = {
@@ -30,8 +31,9 @@
 
   // Participation (set per card; changed from the "Promo Participation" prototype panel, js/lobby.js):
   //   'not-joined' | 'joined' | 'not-available' (joined, but not on this game)
-  // Progress is separate: `ended` (true once the time is up, or from the panel's End button) and the
-  // time left, which starts from `countdown` and ticks down on one clock (js/lobby.js promoParticipation).
+  // Progress is separate: `upcoming` (not started yet: `startsIn` seconds, from the panel's Upcoming button),
+  // `ended` (true once the time is up, or from the panel's End button) and the time left, which starts from
+  // `countdown` and ticks down on one clock (js/lobby.js promoParticipation).
 
   // Countdowns start from these values and tick down (js/lobby.js)
   const RUNNING = { d: '00', h: '01', m: '25', s: '36', label: 'Ends: 01.12.30 23:59' };
@@ -92,17 +94,18 @@
       ...PRIZE_DROPS, id: 'promo-prizedrops-m4', name: 'Prize Drops Month 4', title: 'Rewards Burst - Prize Drops Month 4',
       participation: 'joined', ended: true, countdown: ENDED,
     },
-    // Mini Games: a progression of levels, each a game, in place of the logo and main attraction. Level states:
-    // 'played' (with its prize), 'ready' (a button to play it), 'progressing' (count of total, shown as a ring
-    // or a bar: prototype option Mini Games → style, js/lobby.js). No Compact summary yet (design to come).
+    // MiniGames: three levels, each a mini game, unlocked by spins on the slot (cumulative: `at` spins) and
+    // played once each (`played`); shown in place of the logo and main attraction (mgState / progression below).
+    // Set from the prototype panel's Mini Games options (js/lobby.js miniGamesOptions).
     {
-      id: 'promo-minigames', name: 'Daily Wheel', title: 'Daily Wheel', promo: 'dw', icon: 'joystick',
+      id: 'promo-minigames', name: 'MiniGames', title: 'MiniGames', promo: 'dw', icon: 'joystick',
       participation: 'joined', countdown: RUNNING,
-      stats: [{ label: 'NEXT PLAY', value: '72/200 SPINS' }],
+      stats: [{ label: 'NEXT PLAY', value: '' }],   // spins toward the next level (mgState)
+      spins: 72,
       levels: [
-        { name: 'Base', game: 'Wheel', state: 'played', prize: 'Won €5.00' },
-        { name: 'Boosted', game: 'Rocket', state: 'ready', cta: 'Fly now' },
-        { name: 'Premium', game: 'Pinball', state: 'progressing', count: 72, total: 200, unit: 'SPINS' },
+        { name: 'Base', game: 'Wheel', at: 10, cta: 'Spin now', prize: '€5.00', played: true },
+        { name: 'Boosted', game: 'Rocket', at: 50, cta: 'Fly now', prize: '€20.00', played: false },
+        { name: 'Premium', game: 'Pinball', at: 200, cta: 'Play now', prize: '10 Free Games', played: false },
       ],
       minBet: '€0.20', cta: 'See the Games', ctaOpens: 'games',
       sections: [
@@ -142,22 +145,25 @@
         `<div class="stats-bar__stat"><span>${s.label}</span><strong>${s.value}</strong></div>`).join('')}</div>
     </div>`;
 
-  // Which status a card shows, in order: Ended wins; not joined → Join button; joined → Not Available
-  // (not on this game), else Low Bet (minimum bet not met), else Active.
+  // Which status a card shows, in order: Ended wins; not started yet → Upcoming; not joined → Join button;
+  // joined → Not Available (not on this game), else Low Bet (minimum bet not met), else Active.
   const resolveStatus = (card, minBetMet) =>
     card.ended ? 'ended'
+      : card.upcoming ? 'upcoming'
       : card.participation === 'not-joined' ? 'join'
         : card.participation === 'not-available' ? 'unsupported'
           : !minBetMet ? 'lowbet'
             : 'active';
 
-  // Figma "btn - join" (5220:20113) or "promoStatus" (7308:55917: Active, Ended, UnsupportedGame, LowBet)
+  // Figma "btn - join" (5220:20113) or "promoStatus" (7308:55917: Active, Ended, UnsupportedGame, LowBet).
+  // Upcoming is my design (not in Figma): the same pill in gold; the countdown counts down to the start.
   const promoStatus = (card, minBetMet) => {
     const blocked = (note) => `<div class="promo-status promo-status--blocked"><span>Not Active</span><small>${note}</small></div>`;
     return {
       join: '<button class="btn btn--join" type="button" data-node-id="5220:20113">Join</button>',
       active: '<div class="promo-status" data-node-id="5220:20112">Active &amp; Joined</div>',
       ended: '<div class="promo-status promo-status--ended" data-node-id="7308:55925">Ended</div>',
+      upcoming: '<div class="promo-status promo-status--upcoming">Upcoming</div>',
       unsupported: blocked('Play a participating game to continue'),
       lowbet: blocked(`Increase bet to ${card.minBet}`),
     }[resolveStatus(card, minBetMet)];
@@ -176,45 +182,78 @@
       ${card.cta ? `<button class="btn btn--attention" type="button"${card.ctaOpens ? ` data-opens="${card.id}-${card.ctaOpens}"` : ''}>${card.cta}</button>` : ''}
     </div>`;
 
+  // MiniGames progression from the spins and plays: each level is 'played' (with its prize), 'ready' (reached,
+  // not played: a button to play it — still playable once the promo has ended), 'progressing' (the next one to
+  // reach: spins of its `at`) or 'locked' (any after that, no count). Spins only count once joined: not joined →
+  // none yet; upcoming → everything locked. next = the level being worked toward (all reached: the last one,
+  // full); ready = the highest level waiting to be played.
+  const mgState = (card, status = resolveStatus(card, true)) => {
+    const open = status !== 'join' && status !== 'upcoming';
+    const spins = open ? card.spins : 0;
+    let next = null;
+    const levels = card.levels.map(l => {
+      if (status === 'upcoming') return { ...l, state: 'locked' };
+      if (open && l.played) return { ...l, state: 'played' };
+      if (spins >= l.at) return { ...l, state: 'ready' };
+      if (next) return { ...l, state: 'locked' };
+      next = { ...l, state: 'progressing', count: spins, total: l.at };
+      return next;
+    });
+    const top = card.levels[card.levels.length - 1];
+    if (!next) next = status === 'upcoming' ? { count: 0, total: card.levels[0].at } : { count: top.at, total: top.at };
+    const ready = [...levels].reverse().find(l => l.state === 'ready') || null;
+    return { levels, next, ready, ended: status === 'ended' };
+  };
+  const nextPlay = (card, status) => { const { next } = mgState(card, status); return `${next.count}/${next.total} SPINS`; };
+
   // Figma "Progression" 7390:2609 (Mini Games): the levels down a path, each a stop on the line + a card.
   // Played: green, with its prize. Ready: gold button. Progressing: count of total as a ring (Figma 7390:2516,
   // "circle") or a bar under the name (7397:3282, "bar"); both are in the markup, css shows the one picked
-  // (data-mg-style on .screen). --p = how far along, 0–1.
-  const levelText = l => `<span class="level__text"><strong>${l.name}</strong><span>Game: ${l.game}</span></span>`;
-  const level = l => {
+  // (data-mg-style on .screen). --p = how far along, 0–1. Locked (my design, not in Figma): a dimmed pill that
+  // just says "Locked". Once the promo has ended, levels not reached say "Not reached" (as in the user's mock).
+  const levelText = (l, sub = `Game: ${l.game}`) => `<span class="level__text"><strong>${l.name}</strong><span>${sub}</span></span>`;
+  const level = (l, ended) => {
     if (l.state === 'played') return `
           <div class="level level--played">
             <span class="level__stop"><img src="assets/mini-games/tick.svg" width="24" height="24" alt=""></span>
-            <div class="level__card">${levelText(l)}<strong class="level__prize">${l.prize}</strong></div>
+            <div class="level__card">${levelText(l)}<strong class="level__prize">Won ${l.prize}</strong></div>
           </div>`;
     if (l.state === 'ready') return `
           <div class="level level--ready">
             <span class="level__stop"><img src="assets/mini-games/stop-ready.svg" alt=""></span>
             <button class="level__card" type="button">${levelText(l)}<span class="level__cta">${l.cta}<img src="assets/mini-games/play.svg" width="33" height="33" alt=""></span></button>
           </div>`;
+    if (l.state === 'locked') return `
+          <div class="level level--locked">
+            <span class="level__stop"><img src="assets/mini-games/stop-locked.svg" alt=""></span>
+            <div class="level__card">${levelText(l)}<span class="level__locked">${ended ? 'Not reached' : 'Locked'}</span></div>
+          </div>`;
     return `
-          <div class="level level--progressing" style="--p:${(l.count / l.total).toFixed(3)}">
+          <div class="level level--progressing${l.count ? '' : ' is-empty'}" style="--p:${(l.count / l.total).toFixed(3)}">
             <span class="level__stop"><img src="assets/mini-games/stop-locked.svg" alt=""></span>
             <div class="level__card">
               <div class="level__main">
-                ${levelText(l)}
+                ${levelText(l, ended ? 'Not reached' : undefined)}
                 <span class="level__meter">
                   <svg class="level__ring" viewBox="0 0 56 56" aria-hidden="true">
                     <circle class="level__ring-out" cx="28" cy="28" r="26.78"/><circle class="level__ring-in" cx="28" cy="28" r="24.78"/>
                     <circle class="level__ring-fill" cx="28" cy="28" r="24.78" pathLength="100"/>
                   </svg>
-                  <span class="level__count"><span><b>${l.count}</b><small>/${l.total}</small></span><small>${l.unit}</small></span>
+                  <span class="level__count"><span><b>${l.count}</b><small>/${l.total}</small></span><small>SPINS</small></span>
                 </span>
               </div>
               <span class="level__bar" aria-hidden="true"><i></i></span>
             </div>
           </div>`;
   };
-  const progression = card => `
+  const progression = (card, status = resolveStatus(card, true)) => {
+    const { levels, ended } = mgState(card, status);
+    return `
     <div class="progression" data-node-id="7390:2609">
-      <div class="progression__path">${card.levels.map(level).join('')}
+      <div class="progression__path">${levels.map(l => level(l, ended)).join('')}
       </div>
     </div>`;
+  };
 
   // Figma "PromoInfoHandle": opens the section below it (accordion in js/lobby.js)
   const sectionHandle = (label, sectionId) => `
@@ -311,9 +350,10 @@
     const [ax, ay] = at(side, exit), [bx, by] = at(exit, side);
     return { '--ax': ax, '--ay': ay, '--bx': bx, '--by': by, '--ease': r() < 0.5 ? 'linear' : 'cubic-bezier(0.2, 0.6, 0.45, 1)' };
   };
+  const seeded = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const vars = v => Object.entries(v).map(([n, x]) => `${n}:${x}`).join(';');
   const bokeh = () => {
-    let seed = 7;
-    const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const r = seeded(7);
     const px = a => `${((r() * 2 - 1) * a).toFixed(0)}px`;   // a random offset within ±a
     return Array.from({ length: BOKEH_N }, (_, k) => {
       const trip = 3.5 + r() * 4.5, jig = 10 + r() * 15;   // a crossing's time stays with the dot (see the listener)
@@ -323,15 +363,38 @@
         '--drift': `${(4 + r() * 5).toFixed(1)}s`, '--at2': `${(-r() * 9).toFixed(1)}s`,
         '--jig': `${(1.5 + r() * 2).toFixed(1)}s`, '--jx': px(jig), '--jy': px(jig), '--pulse': `${(2.5 + r() * 3).toFixed(1)}s`,
       };
-      return `<i style="${Object.entries(v).map(([n, x]) => `${n}:${x}`).join(';')}"></i>`;
+      return `<i style="${vars(v)}"></i>`;
+    }).join('');
+  };
+  // Shapes (fx 'shapes', Mini Games; my design — Figma has them still): 3D shapes from the promo's sprite sheet
+  // floating across the card the same way the bokeh dots do (crossing(), new shape and crossing each time one has
+  // crossed), but slower and calmer — an even speed or easing in and out — each turning a little on the way;
+  // under the black fade, no blur filter (the sheet has it baked in)
+  const SHAPES_N = 22, SHEET = 4;   // 4×4 sprites
+  const shapeLook = (r, k = Math.floor(r() * SHEET * SHEET)) => {
+    const turn = (20 + r() * 50) * (r() < 0.5 ? -1 : 1), from = r() * 360;
+    return {
+      '--sx': k % SHEET, '--sy': Math.floor(k / SHEET), '--size': `${(90 + r() * 90).toFixed(0)}px`,   // sprite cell 90–180px
+      '--r0': `${from.toFixed(0)}deg`, '--r1': `${(from + turn).toFixed(0)}deg`,
+    };
+  };
+  const shapeCross = r => ({ ...crossing(r), '--ease': r() < 0.5 ? 'linear' : 'cubic-bezier(0.37, 0, 0.63, 1)' });
+  const shapes = () => {
+    const r = seeded(11);
+    return Array.from({ length: SHAPES_N }, (_, k) => {
+      const trip = 7 + r() * 6;   // 7–13s a crossing
+      return `<i style="${vars({ ...shapeLook(r, k % (SHEET * SHEET)), ...shapeCross(r),
+        '--trip': `${trip.toFixed(1)}s`, '--at': `${(-r() * trip).toFixed(1)}s` })}"></i>`;
     }).join('');
   };
   const cardBg = promo => (promo.fx === 'bokeh'
     ? `<div class="card-bg card-bg--bokeh" aria-hidden="true"><img src="${promo.bg}" alt="">`
       + `${promo.spin ? `<img class="card-bg__spin" src="${promo.spin}" alt="">` : ''}${bokeh()}</div>`
-    : promo.bg ? `<div class="card-bg" aria-hidden="true"><img src="${promo.bg}" alt="">`
-      + `${promo.layer ? `<img class="card-bg__layer" src="${promo.layer}" alt="">` : ''}</div>`
-      : '<div class="card-bg card-bg--plain" aria-hidden="true"></div>');
+    : promo.fx === 'shapes'
+      // absolute URL: a relative url() in a custom property resolves against the stylesheet that uses it
+      ? `<div class="card-bg card-bg--shapes" aria-hidden="true" style="--sheet:url('${new URL(promo.sheet, document.baseURI).href}')"><img src="${promo.bg}" alt="">${shapes()}</div>`
+      : promo.bg ? `<div class="card-bg" aria-hidden="true"><img src="${promo.bg}" alt=""></div>`
+        : '<div class="card-bg card-bg--plain" aria-hidden="true"></div>');
 
   // Figma "Promo Card - Raffles" 7247:81472: artwork background, title, then Main + section handles.
   // The body scrolls as a whole when the card is short (data-flow-below, js/lobby.js promoAccordion).
@@ -358,16 +421,19 @@
     </article>`;
   };
 
+  CARDS.forEach(c => { if (c.levels) c.stats[0].value = nextPlay(c); });
   const list = document.getElementById('promo-list');
   if (list) list.innerHTML = CARDS.map(promoCard).join('');
-  // A bokeh dot that has crossed the card comes back as a new one: new crossing and look (its timings stay, so
-  // the animation carries on without a jump)
+  // A bokeh dot or shape that has crossed the card comes back as a new one: new crossing and look (its timings
+  // stay, so the animation carries on without a jump)
   list?.addEventListener('animationiteration', e => {
-    if (e.animationName !== 'bg-bokeh-cross') return;
-    const v = { ...dotLook(Math.random, Math.floor(Math.random() * 3)), ...crossing(Math.random) };
+    if (e.animationName !== 'bg-cross') return;
+    const r = Math.random;
+    const v = e.target.parentElement.classList.contains('card-bg--shapes') ? { ...shapeLook(r), ...shapeCross(r) }
+      : { ...dotLook(r, Math.floor(r() * 3)), ...crossing(r) };
     Object.entries(v).forEach(([n, x]) => e.target.style.setProperty(n, x));
   });
 
-  // For the participation controls (js/lobby.js): the cards' data and the status component
-  window.promoCards = { list: CARDS, promoStatus, resolveStatus };
+  // For the participation controls (js/lobby.js): the cards' data, the status component and MiniGames' progression
+  window.promoCards = { list: CARDS, promoStatus, resolveStatus, mgState, progression, nextPlay };
 })();

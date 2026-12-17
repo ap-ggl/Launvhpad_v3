@@ -298,15 +298,19 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   let noteBack = null, noteRestore = null;   // the card it interrupted; 'hidden' if it opened Compact
   const statCell = s => [...(document.getElementById(s.dataset.card)?.querySelectorAll('.stats-bar__stat') || [])]
     .find(c => c.querySelector('span')?.textContent.trim() === s.dataset.stat)?.querySelector('strong');
-  slides.forEach(s => { const n = s.querySelector('strong'); if (n) n.textContent = statCell(s)?.textContent.trim() ?? ''; });
+  slides.forEach(s => { const n = s.querySelector('strong'); if (n && s.dataset.stat) n.textContent = statCell(s)?.textContent.trim() ?? ''; });
   const promos = () => window.promoCards?.list || [];
   slides.forEach(s => {   // Dropdown shows each card's full title (as on the Full card)
     const name = s.querySelector('.fl-open__name');
     if (name) name.textContent = promos().find(c => c.id === s.dataset.card)?.title ?? '';
   });
-  const notJoined = () => promos().filter(c => c.participation === 'not-joined' && !c.ended);   // ended ones can't be joined
+  // Ended and upcoming ones can't be joined; upcoming ones have no summary (nothing to show yet)
+  const notJoined = () => promos().filter(c => c.participation === 'not-joined' && !c.ended && !c.upcoming);
   const rotation = () => {
-    const r = slides.filter(s => s !== joinSlide && s !== noteSlide && promos().find(c => c.id === s.dataset.card)?.participation !== 'not-joined');
+    const r = slides.filter(s => {
+      const c = promos().find(x => x.id === s.dataset.card);
+      return s !== joinSlide && s !== noteSlide && c?.participation !== 'not-joined' && !c?.upcoming;
+    });
     if (joinSlide && notJoined().length) r.push(joinSlide);
     return r;
   };
@@ -320,7 +324,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   // Per summary: 3s logo, 1s fade (css), 3s icon. Ended promos only 4s: 1.5s logo, 1s fade, 1.5s icon.
   const SLIDE_MS = 7000, LOGO_MS = 3000, ENDED_MS = 4000, ENDED_LOGO_MS = 1500, MOVE_MS = 500;   // 0.5s slide (css)
   const ended = s => s.classList.contains('is-ended');
-  let slideIndex = 0, slideTimer = null, logoTimer = null, longTimer = null, winning = false;
+  let slideIndex = 0, slideTimer = null, logoTimer = null, longTimer = null, unlockTimer = null, winning = false;
   const without = (el, cls, fn) => { el.classList.add(cls); fn(); void el.offsetWidth; el.classList.remove(cls); };
   // Logo back on without the fade (for cards out of sight, so each arrives showing its logo)
   const logoNow = s => without(s, 'no-fade', () => s.classList.add('is-logo'));
@@ -329,7 +333,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     if (s === joinSlide) { flOpen.setAttribute('aria-label', 'Join more promotions'); return; }
     if (s === noteSlide) { flOpen.setAttribute('aria-label', noteSlide.dataset.name); return; }
     const info = ended(s) ? 'ended' : s.classList.contains('is-lowbet') ? `increase bet to ${s.dataset.minBet}`
-      : `${s.querySelector('strong').textContent} ${s.querySelector('.fl-open__info span').textContent}`;
+      : s.dataset.info ?? `${s.querySelector('strong').textContent} ${s.querySelector('.fl-open__info span').textContent}`;
     const t = s.querySelector('.fl-open__timer strong').textContent;
     const left = urgent(s) ? `, ${t} seconds left` : timerMode(s) === 'long' ? `, ${t} remaining` : '';
     flOpen.setAttribute('aria-label', `Open ${s.dataset.name}: ${info.toLowerCase()}${left}`);
@@ -341,7 +345,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
       prev.dataset.pos = 'out';   // slides off to the left, then waits at the back
       setTimeout(() => {
         if (prev.dataset.pos !== 'out') return;
-        without(prev, 'no-anim', () => { delete prev.dataset.pos; prev.classList.remove('is-long-timer'); });   // its once is used
+        without(prev, 'no-anim', () => { delete prev.dataset.pos; prev.classList.remove('is-long-timer', 'is-unlocked'); });   // its once is used
         logoNow(prev);
       }, MOVE_MS);
     }
@@ -367,6 +371,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     // Campaign logo first, then it fades into the promo icon
     clearTimeout(logoTimer);
     logoTimer = setTimeout(() => top.classList.remove('is-logo'), ended(top) ? ENDED_LOGO_MS : LOGO_MS);
+    armUnlock(top);
     updateLabel();
     pillTimer();
   };
@@ -425,10 +430,10 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   document.addEventListener('lp:tick', ({ detail: { card, before } }) => {
     const s = slides.find(x => x.dataset.card === card.id);
     if (!s) return;
-    const r = card.remaining;
-    const on = !card.ended && r > 0 && r <= URGENT_S;
-    if (!card.ended && LONG_MARKS.some(m => before > m && r <= m)) s.dataset.longDue = '';
-    if (card.ended || on) {   // over, or the 60s timer takes over
+    const r = card.remaining, live = !card.ended && !card.upcoming;
+    const on = live && r > 0 && r <= URGENT_S;
+    if (live && LONG_MARKS.some(m => before > m && r <= m)) s.dataset.longDue = '';
+    if (!live || on) {   // over, or the 60s timer takes over
       delete s.dataset.longDue;
       s.classList.remove('is-long-timer');
     }
@@ -455,15 +460,47 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     s.classList.toggle('is-ended', status === 'ended');
     s.dataset.status = status;   // colours the promo icon (css)
   };
+  // MiniGames (.fl-slide--mg): the ring / bar and count show the spins toward the next level; with a level ready
+  // to play, that level's mark, full ("50/50"), and halfway through its time on top "<Level> UNLOCKED" takes the
+  // place of icon and ring (.is-unlocked; armUnlock). With nothing else in the rotation it keeps alternating.
+  const applyMg = (s, card, status) => {
+    const { next, ready } = window.promoCards.mgState(card, status);
+    const show = ready ? { count: ready.at, total: ready.at } : next;
+    const info = s.querySelector('.fl-open__info');
+    info.style.setProperty('--p', (show.count / show.total).toFixed(3));
+    info.classList.toggle('is-empty', !show.count);
+    s.querySelector('.fl-open__count b').textContent = show.count;
+    s.querySelector('.fl-open__count span small').textContent = `/${show.total}`;
+    s.querySelector('.fl-open__unlocked b').textContent = ready?.name ?? '';
+    s.dataset.info = ready ? `${ready.name} unlocked` : `${show.count} of ${show.total} spins`;
+    const had = 'unlock' in s.dataset;
+    if (ready) s.dataset.unlock = ''; else delete s.dataset.unlock;
+    if (had !== !!ready && s === slides[slideIndex]) armUnlock(s);
+  };
+  function armUnlock(s) {
+    clearTimeout(unlockTimer);
+    s.classList.remove('is-unlocked');
+    if (!('unlock' in s.dataset)) return;
+    const flip = () => {
+      if (slides[slideIndex] !== s || !('unlock' in s.dataset)) return;
+      s.classList.toggle('is-unlocked');
+      if (rotation().length <= 1) unlockTimer = setTimeout(flip, SLIDE_MS / 2);
+    };
+    unlockTimer = setTimeout(flip, SLIDE_MS / 2);
+  }
   slides.forEach(s => {
     const card = promos().find(c => c.id === s.dataset.card);
-    if (card) applyStatus(s, card, window.promoCards.resolveStatus(card, true));
+    if (!card) return;
+    const status = window.promoCards.resolveStatus(card, true);
+    applyStatus(s, card, status);
+    if (s.classList.contains('fl-slide--mg')) applyMg(s, card, status);
   });
   // Participation / min bet changed (promo participation panel, Join on a card): summaries follow the
   // status (applyStatus); the rotation follows who's joined — if the shown card left it, the next slides in
   document.addEventListener('lp:status', ({ detail: { card, status } }) => {
     const s = slides.find(sl => sl.dataset.card === card.id);
     if (s) applyStatus(s, card, status);
+    if (s?.classList.contains('fl-slide--mg')) applyMg(s, card, status);
     const top = slides[slideIndex];
     if (top !== noteSlide && !rotation().includes(top)) showSlide(slides.indexOf(nextAfter(top)));
     else {
@@ -867,23 +904,9 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   select(new URLSearchParams(location.search).get('game'));
 })();
 
-// Mini Games options (right-hand prototype panel). Style: the progressing level's count as a ring ("circle",
-// Figma 7390:2516) or a bar (7397:3282) — data-mg-style on .screen, css picks. Deep link with ?mgstyle=bar.
-(function miniGamesOptions() {
-  const screen = document.querySelector('.screen');
-  const radios = [...document.querySelectorAll('input[name="mg-style"]')];
-  if (!screen) return;
-  const set = style => {
-    screen.dataset.mgStyle = style;
-    radios.forEach(r => { r.checked = r.value === style; });
-  };
-  radios.forEach(r => r.addEventListener('change', () => set(r.value)));
-  set(new URLSearchParams(location.search).get('mgstyle') === 'bar' ? 'bar' : 'circle');
-})();
-
 // Promo participation (right-hand prototype panel). "Set participation" opens a table with, per promotion,
 // a Status dropdown (Not Joined / Joined / Not Available) and Progress buttons (60s / 1hr left, End,
-// Reset), plus the "Minimum Bet Size met" switch. Each change re-renders that card's status slot
+// Upcoming, Reset), plus the "Minimum Bet Size met" switch. Each change re-renders that card's status slot
 // (js/cards.js promoStatus picks the Join button or a status variant); tapping Join on a card sets it to
 // Joined. Also the promo clock: every card's time left ticks down here.
 (function promoParticipation() {
@@ -899,10 +922,16 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   const render = card => {
     const el = document.getElementById(card.id);
     if (!el) return;
+    const status = api.resolveStatus(card, minBetMet);
     el.querySelector('.promo-status-row').innerHTML = api.promoStatus(card, minBetMet);
-    el.dataset.status = api.resolveStatus(card, minBetMet);   // colours the promo icon (css)
+    el.dataset.status = status;   // colours the promo icon (css)
+    if (card.levels) {   // MiniGames: its levels and NEXT PLAY follow the status and the spins
+      el.querySelector('.progression').outerHTML = api.progression(card, status);
+      const stat = el.querySelector('.stats-bar__stat strong');
+      if (stat) stat.textContent = api.nextPlay(card, status);
+    }
     // Let the launchpad summaries follow (Floating Compact: LowBet card)
-    document.dispatchEvent(new CustomEvent('lp:status', { detail: { card, status: api.resolveStatus(card, minBetMet) } }));
+    document.dispatchEvent(new CustomEvent('lp:status', { detail: { card, status } }));
   };
   const set = (card, value) => {
     card.participation = value;
@@ -913,6 +942,8 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   // Progress: each promo's time left (card.remaining, seconds) ticks down on one clock and shows on its
   // card's countdown; at 0 the promo ends (card.ended → status Ended). lp:tick tells the launchpad every
   // second and on every Progress change, with the time left before it (the summaries' timers, js above).
+  // Upcoming (card.upcoming): not started yet; the clock counts card.startsIn down instead (the card's
+  // countdown shows it, "Starts: <date>" under it) and at 0 the promo starts with its time left.
   const pad = n => String(n).padStart(2, '0');
   const fmtDate = t => {   // as on the cards: dd.mm.yy hh:mm
     const d = new Date(t);
@@ -922,13 +953,15 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     const t = c.countdown;
     c.remaining = c.ended ? 0 : +t.d * 86400 + +t.h * 3600 + +t.m * 60 + +t.s;
     c.endsLabel = t.label;
+    c.upcoming = false;
+    c.startsIn = 0;
   });
-  const initial = new Map(api.list.map(c => [c.id,
-    { participation: c.participation, ended: !!c.ended, remaining: c.remaining, endsLabel: c.endsLabel }]));
+  const initial = new Map(api.list.map(c => [c.id, { participation: c.participation, ended: !!c.ended,
+    upcoming: false, startsIn: 0, remaining: c.remaining, endsLabel: c.endsLabel }]));
   const showTime = card => {
     const el = document.getElementById(card.id)?.querySelector('.countdown');
     if (!el) return;
-    const r = card.remaining, unit = u => el.querySelector(`[data-unit="${u}"]`);
+    const r = card.upcoming ? card.startsIn : card.remaining, unit = u => el.querySelector(`[data-unit="${u}"]`);
     unit('d').textContent = pad(Math.floor(r / 86400));
     unit('h').textContent = pad(Math.floor(r / 3600) % 24);
     unit('m').textContent = pad(Math.floor(r / 60) % 60);
@@ -937,16 +970,28 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   };
   const tick = (card, before) => document.dispatchEvent(new CustomEvent('lp:tick', { detail: { card, before } }));
   const update = (card, before) => { showTime(card); render(card); tick(card, before); };
+  const STARTS_IN = 28 * 3600;   // Upcoming: starts in 1d 04h (the user's mock)
+  const RUN_S = 5136;            // an ended promo made upcoming again runs 1:25:36 once it starts (as the running cards)
   const PROGRESS = {
-    60: card => Object.assign(card, { ended: false, remaining: 60, endsLabel: `Ends: ${fmtDate(Date.now() + 60e3)}` }),
-    3600: card => Object.assign(card, { ended: false, remaining: 3600, endsLabel: `Ends: ${fmtDate(Date.now() + 3600e3)}` }),
-    end: card => Object.assign(card, { ended: true, remaining: 0, endsLabel: `Ended: ${fmtDate(Date.now())}` }),
+    60: card => Object.assign(card, { ended: false, upcoming: false, remaining: 60, endsLabel: `Ends: ${fmtDate(Date.now() + 60e3)}` }),
+    3600: card => Object.assign(card, { ended: false, upcoming: false, remaining: 3600, endsLabel: `Ends: ${fmtDate(Date.now() + 3600e3)}` }),
+    end: card => Object.assign(card, { ended: true, upcoming: false, remaining: 0, endsLabel: `Ended: ${fmtDate(Date.now())}` }),
+    upcoming: card => Object.assign(card, { ended: false, upcoming: true, startsIn: STARTS_IN,
+      remaining: card.remaining > 0 ? card.remaining : initial.get(card.id).remaining || RUN_S,
+      endsLabel: `Starts: ${fmtDate(Date.now() + STARTS_IN * 1e3)}` }),
     reset: card => {
       Object.assign(card, initial.get(card.id));
       rows.querySelector(`select[data-card="${card.id}"]`).value = card.participation;
     },
   };
   setInterval(() => api.list.forEach(c => {
+    if (c.upcoming) {
+      c.startsIn -= 1;
+      if (c.startsIn > 0) { showTime(c); return; }
+      Object.assign(c, { upcoming: false, endsLabel: `Ends: ${fmtDate(Date.now() + c.remaining * 1e3)}` });
+      update(c, c.remaining);
+      return;
+    }
     if (c.ended || c.remaining <= 0) return;
     c.remaining -= 1;
     if (c.remaining === 0) { PROGRESS.end(c); update(c, 1); } else { showTime(c); tick(c, c.remaining + 1); }
@@ -959,7 +1004,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
         ${OPTIONS.map(([v, t]) => `<option value="${v}"${v === card.participation ? ' selected' : ''}>${t}</option>`).join('')}
       </select></td>
       <td class="participation__progress"><div role="group" aria-label="Progress: ${card.name}">
-        ${[['60', '60s'], ['3600', '1hr'], ['end', 'End'], ['reset', 'Reset']].map(([v, t]) =>
+        ${[['60', '60s'], ['3600', '1hr'], ['end', 'End'], ['upcoming', 'Upcoming'], ['reset', 'Reset']].map(([v, t]) =>
           `<button class="participation__step" type="button" data-card="${card.id}" data-progress="${v}">${t}</button>`).join('')}
       </div></td>
     </tr>`).join('');
@@ -999,6 +1044,83 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     const card = api.list.find(c => c.id === btn.closest('.promo-card')?.id);
     if (card) set(card, 'joined');
   });
+
+  // For the Mini Games options (below): set participation / progress and re-render a card from elsewhere
+  window.promoParticipation = {
+    set, render, minBetMet: () => minBetMet,
+    progress(card, key) { const before = card.remaining; PROGRESS[key](card); update(card, before); },
+  };
+})();
+
+// Mini Games options (right-hand prototype panel).
+//   Style: the progressing level's count as a ring ("circle", Figma 7390:2516) or a bar (7397:3282) — data-mg-style
+//     on .screen, css picks (Full only: Compact is a ring in Floating, a bar in Dropdown). Deep link ?mgstyle=bar.
+//   State (presets from the user's planning mock): Upcoming (not started, starts in 1d 04h, not joined), Opt in
+//     (live, not joined), Joined (Base played, Boosted ready, 72/200 to Premium), Ended (Base + Boosted played,
+//     120/200: Premium not reached).
+//   Spins (0–200, cumulative) and Played per level, to put it in any other state. Spins only count once joined:
+//     both are off while it's not joined or upcoming; a level can be played once its spins are reached, and
+//     taking spins below a played level's mark un-plays it.
+(function miniGamesOptions() {
+  const screen = document.querySelector('.screen');
+  const radios = [...document.querySelectorAll('input[name="mg-style"]')];
+  if (!screen) return;
+  const setStyle = style => {
+    screen.dataset.mgStyle = style;
+    radios.forEach(r => { r.checked = r.value === style; });
+  };
+  radios.forEach(r => r.addEventListener('change', () => setStyle(r.value)));
+  setStyle(new URLSearchParams(location.search).get('mgstyle') === 'bar' ? 'bar' : 'circle');
+
+  const api = window.promoCards, pp = window.promoParticipation;
+  const card = api?.list.find(c => c.levels);
+  const range = document.getElementById('mg-spins'), out = document.getElementById('mg-spins-out');
+  const playedBox = document.getElementById('mg-played'), presets = document.getElementById('mg-presets');
+  if (!card || !pp || !range) return;
+  range.max = card.levels[card.levels.length - 1].at;
+  playedBox.innerHTML = card.levels.map((l, k) => `
+    <button class="proto-toggle" type="button" data-level="${k}" aria-pressed="false">
+      <span class="proto-toggle__text">${l.name} played<small>at ${l.at} spins</small></span><span class="proto-toggle__switch" aria-hidden="true"></span>
+    </button>`).join('');
+  const toggles = [...playedBox.querySelectorAll('[data-level]')];
+  const sync = () => {
+    const status = api.resolveStatus(card, pp.minBetMet());
+    const off = status === 'join' || status === 'upcoming';
+    range.value = card.spins;
+    out.value = card.spins;
+    range.disabled = off;
+    toggles.forEach((t, k) => {
+      t.setAttribute('aria-pressed', String(!!card.levels[k].played));
+      t.disabled = off || card.spins < card.levels[k].at;
+    });
+  };
+  const setSpins = v => {
+    card.spins = v;
+    card.levels.forEach(l => { if (l.at > v) l.played = false; });
+  };
+  range.addEventListener('input', () => { setSpins(+range.value); pp.render(card); });
+  playedBox.addEventListener('click', e => {
+    const t = e.target.closest('[data-level]');
+    if (!t || t.disabled) return;
+    const l = card.levels[+t.dataset.level];
+    l.played = !l.played;
+    pp.render(card);
+  });
+  // Presets: progress back to live first where needed (Reset = as at load: running, joined), then the rest
+  const live = () => { if (card.ended || card.upcoming) pp.progress(card, 'reset'); };
+  const plays = p => card.levels.forEach((l, k) => { l.played = !!p[k]; });
+  const PRESETS = {
+    upcoming: () => { setSpins(0); plays([]); pp.set(card, 'not-joined'); pp.progress(card, 'upcoming'); },
+    optin: () => { live(); setSpins(0); plays([]); pp.set(card, 'not-joined'); },
+    joined: () => { live(); setSpins(72); plays([true]); pp.set(card, 'joined'); },
+    ended: () => { setSpins(120); plays([true, true]); pp.set(card, 'joined'); pp.progress(card, 'end'); },
+  };
+  presets.addEventListener('click', e => {
+    const b = e.target.closest('[data-preset]');
+    if (b) PRESETS[b.dataset.preset]();
+  });
+  document.addEventListener('lp:status', ({ detail }) => { if (detail.card === card) sync(); });
+  sync();
 })();
 
 // Full view: the promo cards form an endless deck (Figma "LaunchpadCards_FullSize" 7247:81470).

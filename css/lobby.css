@@ -143,6 +143,29 @@ img { display: block; }
   background: radial-gradient(circle, var(--section-open) 0 3.5px, transparent 4px);
 }
 .proto-radio:has(input:focus-visible) { outline: 2px solid var(--accent-1-bright); outline-offset: 2px; }
+/* Mini Games options: state presets (2 × 2), spins slider, a Played switch per level */
+.proto-presets { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.proto-presets .proto-toggle { justify-content: center; padding: 8px; }
+.proto-range {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 13px;
+  font-weight: 500;
+}
+.proto-range > span { display: flex; justify-content: space-between; }
+.proto-range input { width: 100%; margin: 0; accent-color: var(--section-open); }
+.proto-range:has(input:disabled) { color: var(--gray-mid); }
+.proto-range input:disabled { opacity: 0.4; }
+.proto-radios--tight { gap: 4px; margin: 0; }
+.proto-toggle__text { display: flex; flex-direction: column; gap: 2px; }
+.proto-toggle__text small { font-size: 11px; font-weight: 400; color: var(--gray-mid); }
+.proto-toggle:disabled,
+.proto-toggle:disabled:hover { background: rgba(255, 255, 255, 0.03); color: var(--gray-mid); cursor: not-allowed; }
+.proto-toggle:disabled .proto-toggle__switch { opacity: 0.4; }
 
 /* Promo participation: modal dialog centred on the page */
 .participation {
@@ -968,6 +991,78 @@ img { display: block; }
 }
 .screen[data-lp-type="dropdown"] .fl-open__timer :is(strong, span) { font-size: 14px; font-weight: 400; line-height: 1; }
 
+/* MiniGames summary (.fl-slide--mg). Floating (Figma 7401:4208): the joystick icon, then in place of the number a
+   46px ring (the card's ring, js/cards.js level) with the spins toward the next level in its middle — count
+   Roboto ExtraBold 10px, "/total" 8px, "SPINS" Medium 8px. Dropdown (my design, no room for a ring): a 64px bar
+   (the card's bar style) + "72/200 SPINS" in the strip's 14px type. --p (0–1, on .fl-open__info) from js applyMg.
+   A level ready to play (js armUnlock, .is-unlocked): "<LEVEL> UNLOCKED" takes the place of icon and ring. */
+.fl-slide--mg .fl-open__info { position: relative; gap: 0; }
+.fl-open__ring { position: absolute; inset: 0; display: grid; place-items: center; }
+.fl-open__ring .level__ring { position: static; width: 46px; height: 46px; }
+.fl-open__bar { display: none; }
+.fl-open__count { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.fl-open__info .fl-open__count > span { display: flex; align-items: flex-end; font-size: 10px; font-weight: 800; }
+.fl-open__count b { font-size: 10px; font-weight: 800; line-height: 0.711; }
+.fl-open__count small { font-size: 8px; font-weight: 800; line-height: 0.711; }
+.fl-open__info .fl-open__count > small { font-weight: 500; }
+.fl-open__unlocked {
+  position: absolute;
+  top: var(--card-pad);
+  bottom: var(--card-pad);
+  left: var(--card-pad);
+  width: calc(var(--card-w) - 2 * var(--card-pad));   /* the card's own width: a timer box after it stays clear */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  pointer-events: none;
+  white-space: nowrap;
+  line-height: 0.711;
+  color: var(--white);
+}
+.fl-open__unlocked b { font-size: 14px; font-weight: 800; text-transform: uppercase; color: var(--accent-1-bright); }
+.fl-open__unlocked span { font-size: 10px; font-weight: 700; }
+.fl-slide.fl-slide--mg:not(.is-unlocked)[data-pos] > .fl-open__unlocked,
+.fl-slide.fl-slide--mg:is(.is-ended, .is-lowbet)[data-pos] > .fl-open__unlocked { opacity: 0; }
+.fl-slide.fl-slide--mg.is-unlocked:not(.is-ended, .is-lowbet)[data-pos] > :is(.fl-open__mark, .fl-open__info) { opacity: 0; }
+.screen[data-lp-type="dropdown"] .fl-slide--mg .fl-open__info { gap: 6px; }
+.screen[data-lp-type="dropdown"] .fl-open__ring { display: none; }
+.screen[data-lp-type="dropdown"] .fl-slide:not(.is-lowbet, .is-ended) .fl-open__bar {   /* LowBet / Ended: just their words */
+  display: flex;
+  align-items: center;
+  width: 64px;
+  height: 4px;
+  border-radius: 100px;
+  background: var(--level-track);
+}
+.fl-open__bar i {
+  width: calc(var(--p) * 100%);
+  height: 5px;
+  border-radius: 100px;
+  background: var(--accent-1-mid);
+  box-shadow: 0 0 2px var(--black);
+  transition: width 0.5s ease;
+}
+.screen[data-lp-type="dropdown"] .fl-open__count { flex-direction: row; align-items: center; gap: 4px; }
+.screen[data-lp-type="dropdown"] .fl-open__info .fl-open__count > span,
+.screen[data-lp-type="dropdown"] .fl-open__count :is(b, small) { font-size: 14px; font-weight: 400; line-height: 1; }
+/* Dropdown: the words take the right end of the strip (in the flow, so a timer chip still fits after them) */
+.screen[data-lp-type="dropdown"] .fl-open__unlocked {
+  position: static;
+  order: 1;
+  width: auto;
+  height: 20px;
+  display: none;
+  flex-direction: row;
+  gap: 4px;
+  line-height: 1;
+}
+.screen[data-lp-type="dropdown"] .fl-open__unlocked :is(b, span) { font-size: 14px; }
+.screen[data-lp-type="dropdown"] .fl-open__unlocked span { font-weight: 400; }
+.screen[data-lp-type="dropdown"] .fl-slide--mg.is-unlocked:not(.is-ended, .is-lowbet) > .fl-open__unlocked { display: flex; animation: fl-timer-in 0.3s ease both; }
+.screen[data-lp-type="dropdown"] .fl-slide--mg.is-unlocked:not(.is-ended, .is-lowbet) > :is(.fl-open__mark, .fl-open__info) { display: none; }
+
 /* Incoming content (any state) bounces in on the same curve as the size change */
 .screen[data-lp-state="compact"] .overlay__fl,
 .screen[data-lp-state="hidden"] .overlay__fl,
@@ -1047,23 +1142,10 @@ img { display: block; }
 .card-bg--plain { background: radial-gradient(ellipse 90% 60% at 50% 35%, #0b5c91 0%, #063a66 45%, #02101f 100%); }
 /* Ended promos (data-status, js): the background goes grey and still — artwork, placeholder background and
    bokeh layer desaturated (static, so the filter is drawn once), the bokeh layer stops turning and the bokeh
-   dots are off. The logo keeps its colours. */
+   dots (and shapes) are off. The logo keeps its colours. */
 .promo-card[data-status="ended"] :is(.card-bg > img, .card-bg--plain) { filter: grayscale(1); }
 .promo-card[data-status="ended"] .card-bg__spin { animation-play-state: paused; }
-.promo-card[data-status="ended"] .card-bg img.card-bg__layer { filter: grayscale(1) blur(2px); }
-/* A still layer over the artwork (PROMOS layer; Mini Games' floating shapes, Figma 7390:2567): 2.2× the card's
-   width, its full height (cover), turned 29° and softly blurred, centred */
-.card-bg img.card-bg__layer {   /* beats .card-bg img */
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 220.7%;
-  height: 100%;
-  translate: -50% -50%;
-  rotate: 28.95deg;
-  filter: blur(2px);
-}
-.promo-card[data-status="ended"] .card-bg--bokeh i { display: none; }
+.promo-card[data-status="ended"] :is(.card-bg--bokeh, .card-bg--shapes) i { display: none; }
 /* Animated background (js/cards.js cardBg, PROMOS fx 'bokeh'; my design, not in Figma): the promo artwork with
    bokeh dots in the artwork's own bokeh colours (champagne gold, lavender) shooting across the card: each <i> is a
    card-sized layer (so translate % = % of the card) carrying its dot in a straight line from outside one edge to
@@ -1103,7 +1185,7 @@ img { display: block; }
   z-index: 1;   /* above the card's black fade (.card-bg::after), so the dots stay bright all the way down */
   inset: 0;
   animation:
-    bg-bokeh-cross var(--trip) var(--ease) var(--at) infinite,
+    bg-cross var(--trip) var(--ease) var(--at) infinite,
     bg-bokeh-pulse var(--pulse) ease-in-out var(--at) infinite alternate;
 }
 .card-bg--bokeh i::before,
@@ -1128,7 +1210,7 @@ img { display: block; }
 }
 .card-bg--bokeh i::before { --e: var(--e1); --rim: var(--rim1); --c: var(--c1); --cr: var(--cr1); --look: bg-bokeh-focus; }
 .card-bg--bokeh i::after  { --e: var(--e2); --rim: var(--rim2); --c: var(--c2); --cr: var(--cr2); --look: bg-bokeh-blur; }
-@keyframes bg-bokeh-cross {
+@keyframes bg-cross {   /* bokeh dots and shapes (js crossing()) */
   from { translate: var(--ax) var(--ay); }
   to { translate: var(--bx) var(--by); }
 }
@@ -1154,10 +1236,41 @@ img { display: block; }
   65% { opacity: var(--o2); }
   100% { scale: 1; opacity: var(--o2); }
 }
-.screen:not([data-lp-state="full"]) .card-bg--bokeh :is(i, i::before, i::after, .card-bg__spin),
-.promo-card:not([data-stack="0"]) .card-bg--bokeh :is(i, i::before, i::after, .card-bg__spin) { animation-play-state: paused; }
+/* Shapes (js/cards.js, PROMOS fx 'shapes'; Mini Games; my design — Figma has them as a still layer): 3D shapes
+   from the promo's 4×4 sprite sheet (--sheet; Figma's darkening and blur baked in, so no filter here) floating
+   across the card like the bokeh dots — each <i> a card-sized layer moved along its crossing (bg-cross,
+   --ax/--ay → --bx/--by), the shape (::before, sprite --sx/--sy, --size) centred on its corner and turning from
+   --r0 to --r1 on the way. Under the black fade. A shape that has crossed comes back as a new one (js). */
+.card-bg--shapes i {
+  position: absolute;
+  inset: 0;
+  animation: bg-cross var(--trip) var(--ease) var(--at) infinite;
+}
+.card-bg--shapes i::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--size) / -2);
+  left: calc(var(--size) / -2);
+  width: var(--size);
+  height: var(--size);
+  background: var(--sheet) calc(var(--sx) * 100% / 3) calc(var(--sy) * 100% / 3) / 400% 400% no-repeat;
+  animation: bg-shape-turn var(--trip) linear var(--at) infinite;
+}
+@keyframes bg-shape-turn {
+  from { rotate: var(--r0); }
+  to { rotate: var(--r1); }
+}
+/* (pseudo-elements can't go inside :is(), so they're listed separately) */
+.screen:not([data-lp-state="full"]) :is(.card-bg--bokeh, .card-bg--shapes) :is(i, .card-bg__spin),
+.screen:not([data-lp-state="full"]) :is(.card-bg--bokeh, .card-bg--shapes) i::before,
+.screen:not([data-lp-state="full"]) .card-bg--bokeh i::after,
+.promo-card:not([data-stack="0"]) :is(.card-bg--bokeh, .card-bg--shapes) :is(i, .card-bg__spin),
+.promo-card:not([data-stack="0"]) :is(.card-bg--bokeh, .card-bg--shapes) i::before,
+.promo-card:not([data-stack="0"]) .card-bg--bokeh i::after { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
-  .card-bg--bokeh :is(i, i::before, i::after, .card-bg__spin) { animation-play-state: paused; }
+  :is(.card-bg--bokeh, .card-bg--shapes) :is(i, .card-bg__spin),
+  :is(.card-bg--bokeh, .card-bg--shapes) i::before,
+  .card-bg--bokeh i::after { animation-play-state: paused; }
 }
 .card-bg::after {
   content: "";
@@ -1869,6 +1982,7 @@ img { display: block; }
   white-space: nowrap;
 }
 .promo-status--ended { --status: var(--gray-mid); }
+.promo-status--upcoming { --status: var(--accent-1-mid); }   /* not started yet (my design, not in Figma) */
 .promo-status--blocked {
   --status: var(--status-blocked);
   width: 248px;
@@ -2013,6 +2127,19 @@ img { display: block; }
 }
 .level--progressing .level__card { box-shadow: 0 0 24px var(--accent-1-dark); }
 .level--progressing .level__text strong { color: var(--accent-1-mid); }
+/* Locked (my design): any level after the next one to reach — dimmed, no count, just "Locked" ("Not reached"
+   once the promo has ended) */
+.level--locked .level__stop { opacity: 0.5; }
+.level--locked .level__card { border-color: var(--accent-1-dark); }
+.level--locked .level__text { opacity: 0.6; }
+.level__locked {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--transp-white-50);
+}
 .level__main { flex: 1 0 0; min-width: 0; display: flex; align-items: center; justify-content: space-between; }
 .level__count { display: flex; align-items: flex-end; gap: 2px; color: var(--white); white-space: nowrap; line-height: 0.8; }
 .level__count > span { display: flex; align-items: flex-end; font-weight: 800; }
@@ -2040,14 +2167,16 @@ img { display: block; }
   stroke-width: 5;
   stroke-linecap: round;
   stroke-dasharray: calc(var(--p) * 100) 100;
+  transition: stroke-dasharray 0.5s ease;
   transform: rotate(-90deg);
   transform-origin: 28px 28px;
   filter: drop-shadow(0 0 1px #000);
 }
+.is-empty :is(.level__ring-fill, .level__bar i, .fl-open__bar i) { visibility: hidden; }   /* no spins yet: no dot from the round cap */
 /* Bar: the count right of the name, a 4px track under both, filled --p of the way (Figma's fill is a fixed
    73px; here it follows the count) */
 .level__bar { display: none; }
-.screen[data-mg-style="bar"] .level__ring { display: none; }
+.screen[data-mg-style="bar"] .level .level__ring { display: none; }
 .screen[data-mg-style="bar"] .level--progressing .level__card { flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; padding: 2px 22px; }
 .screen[data-mg-style="bar"] .level__main { flex: none; align-items: flex-end; }
 .screen[data-mg-style="bar"] .level__bar {

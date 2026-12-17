@@ -17,8 +17,10 @@
 - [x] Change Super Raffles to not be Rewards Burst
 - [x] Super Raffles background
 - [x] Mini Games card (Full, circle / bar progress)
-- [ ] Mini Games functionality
-- [ ] Mini Games Compact summary
+- [x] Mini Games states (prototype options: presets, spins, plays)
+- [x] Mini Games Compact summary
+- [x] Upcoming state for all promos
+- [ ] Mini Games functionality (playing a level, prizes)
 
 ## Icons
 - [x] Icon style
