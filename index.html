@@ -122,7 +122,7 @@
                 <span class="fl-open__timer"><strong></strong><span>SEC</span></span>
               </span>
               <!-- MiniGames (Floating: Figma 7401:4208 — icon + a ring with the spins toward the next level; Dropdown,
-                   my design: a bar + the count). No campaign logo. A level ready to play: the ring full, then halfway
+                   my design: just the count). No campaign logo. A level ready to play: the ring full, then halfway
                    through "<Level> UNLOCKED" in place of icon and ring (js applyMg / armUnlock). -->
               <span class="fl-slide fl-slide--mg" data-card="promo-minigames" data-promo="dw" data-name="MiniGames" data-node-id="7401:4208">
                 <span class="fl-open__name"></span>
@@ -136,7 +136,6 @@
                       <circle class="level__ring-fill" cx="28" cy="28" r="24.78" pathLength="100"/>
                     </svg>
                   </span>
-                  <span class="fl-open__bar"><i></i></span>
                   <span class="fl-open__count"><span><b></b><small></small></span><small>SPINS</small></span>
                   <span class="fl-open__lowbet"></span><span class="fl-open__ended">ENDED</span>
                 </span>
@@ -252,9 +251,11 @@
     </button>
 
     <!-- MiniGames card: how the progressing level's count shows in Full, state presets, spins and plays
-         (js/lobby.js miniGamesOptions) -->
-    <fieldset class="proto-radios">
-      <legend class="proto-controls__label">Mini Games</legend>
+         (js/lobby.js miniGamesOptions); collapsed until needed -->
+    <details class="proto-group">
+      <summary class="proto-controls__label">Mini Games</summary>
+      <fieldset class="proto-radios">
+      <legend class="visually-hidden">Mini Games</legend>
       <label class="proto-radio"><input type="radio" name="mg-style" value="circle" checked> Circle</label>
       <label class="proto-radio"><input type="radio" name="mg-style" value="bar"> Bar</label>
       <div class="proto-presets" id="mg-presets" role="group" aria-label="MiniGames state">
@@ -268,7 +269,8 @@
         <input type="range" id="mg-spins" min="0" max="200" step="1">
       </label>
       <div class="proto-radios proto-radios--tight" id="mg-played"></div>
-    </fieldset>
+      </fieldset>
+    </details>
   </aside>
   </div>
   </div>

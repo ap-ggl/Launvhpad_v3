@@ -100,14 +100,14 @@
     {
       id: 'promo-minigames', name: 'MiniGames', title: 'MiniGames', promo: 'dw', icon: 'joystick',
       participation: 'joined', countdown: RUNNING,
-      stats: [{ label: 'NEXT PLAY', value: '' }],   // spins toward the next level (mgState)
+      stats: [{ label: 'NEXT PLAY', value: '' }],   // spins toward the next level, or all levels unlocked (nextPlay)
       spins: 72,
       levels: [
         { name: 'Base', game: 'Wheel', at: 10, cta: 'Spin now', prize: '€5.00', played: true },
         { name: 'Boosted', game: 'Rocket', at: 50, cta: 'Fly now', prize: '€20.00', played: false },
         { name: 'Premium', game: 'Pinball', at: 200, cta: 'Play now', prize: '10 Free Games', played: false },
       ],
-      minBet: '€0.20', cta: 'See the Games', ctaOpens: 'games',
+      minBet: '€0.20', cta: 'See the Games', ctaPreview: true,   // will open a non-playable preview of the mini games (to come)
       sections: [
         // Figma's column labels; its rows are the raffle prizes (placeholder)
         { key: 'prizes', label: 'My Prizes', body: () => prizesSection({ labels: ['Rank', 'Prize'], rows: RAFFLE_PRIZES.rows }) },
@@ -174,12 +174,12 @@
     <div class="promo-logo" data-node-id="7247:81515"><img src="${promo.logo}" alt="${promo.name}"></div>`;
 
   // Figma "info" 7247:81518: main attraction (optional: Mini Games has none), min bet, optional call to action
-  // (opens the first section, or the one named in ctaOpens)
+  // (opens the first section, or the one named in ctaOpens; ctaPreview: MiniGames' preview, to come — opens nothing yet)
   const promoInfo = card => `
     <div class="promo-info" data-node-id="7247:81518">
       ${card.attraction ? `<div class="main-attraction"><span>${card.attraction.label}</span><strong>${card.attraction.value}</strong></div>` : ''}
       <p class="promo-info__min-bet">min bet: ${card.minBet}</p>
-      ${card.cta ? `<button class="btn btn--attention" type="button"${card.ctaOpens ? ` data-opens="${card.id}-${card.ctaOpens}"` : ''}>${card.cta}</button>` : ''}
+      ${card.cta ? `<button class="btn btn--attention" type="button"${card.ctaOpens ? ` data-opens="${card.id}-${card.ctaOpens}"` : ''}${card.ctaPreview ? ' data-preview' : ''}>${card.cta}</button>` : ''}
     </div>`;
 
   // MiniGames progression from the spins and plays: each level is 'played' (with its prize), 'ready' (reached,
@@ -204,7 +204,14 @@
     const ready = [...levels].reverse().find(l => l.state === 'ready') || null;
     return { levels, next, ready, ended: status === 'ended' };
   };
-  const nextPlay = (card, status) => { const { next } = mgState(card, status); return `${next.count}/${next.total} SPINS`; };
+  // The card's stat: NEXT PLAY = spins toward the next level; once every level is reached, ALL LEVELS / UNLOCKED
+  const nextPlay = (card, status) => {
+    const top = card.levels[card.levels.length - 1];
+    const open = !['join', 'upcoming'].includes(status ?? resolveStatus(card, true));
+    if (open && card.spins >= top.at) return { label: 'ALL LEVELS', value: 'UNLOCKED' };
+    const { next } = mgState(card, status);
+    return { label: 'NEXT PLAY', value: `${next.count}/${next.total} SPINS` };
+  };
 
   // Figma "Progression" 7390:2609 (Mini Games): the levels down a path, each a stop on the line + a card.
   // Played: green, with its prize. Ready: gold button. Progressing: count of total as a ring (Figma 7390:2516,
@@ -421,7 +428,7 @@
     </article>`;
   };
 
-  CARDS.forEach(c => { if (c.levels) c.stats[0].value = nextPlay(c); });
+  CARDS.forEach(c => { if (c.levels) c.stats[0] = nextPlay(c); });
   const list = document.getElementById('promo-list');
   if (list) list.innerHTML = CARDS.map(promoCard).join('');
   // A bokeh dot or shape that has crossed the card comes back as a new one: new crossing and look (its timings
@@ -435,5 +442,5 @@
   });
 
   // For the participation controls (js/lobby.js): the cards' data, the status component and MiniGames' progression
-  window.promoCards = { list: CARDS, promoStatus, resolveStatus, mgState, progression, nextPlay };
+  window.promoCards = { list: CARDS, promoStatus, resolveStatus, mgState, progression, nextPlay, levelHtml: level };
 })();

@@ -79,7 +79,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   });
 
   // "Swap Tickets for Prizes" button on Main opens the Swap Tickets section (one naming its section: below)
-  card.querySelector('.promo-main .btn--attention:not([data-opens])')?.addEventListener('click', () => open(1));
+  card.querySelector('.promo-main .btn--attention:not([data-opens], [data-preview])')?.addEventListener('click', () => open(1));
   // Any [data-opens="<section id>"] in the card opens that section (e.g. Prize Drops "Not Active" → Games)
   card.querySelectorAll('[data-opens]').forEach(btn => {
     const i = panels.findIndex(p => p.id === btn.dataset.opens);
@@ -927,8 +927,8 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     el.dataset.status = status;   // colours the promo icon (css)
     if (card.levels) {   // MiniGames: its levels and NEXT PLAY follow the status and the spins
       el.querySelector('.progression').outerHTML = api.progression(card, status);
-      const stat = el.querySelector('.stats-bar__stat strong');
-      if (stat) stat.textContent = api.nextPlay(card, status);
+      const stat = el.querySelector('.stats-bar__stat'), { label, value } = api.nextPlay(card, status);
+      if (stat) { stat.querySelector('span').textContent = label; stat.querySelector('strong').textContent = value; }
     }
     // Let the launchpad summaries follow (Floating Compact: LowBet card)
     document.dispatchEvent(new CustomEvent('lp:status', { detail: { card, status } }));
@@ -1387,6 +1387,183 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     hintBtn.addEventListener('click', () => set(!hintOn()));
     set(new URLSearchParams(location.search).get('swipehint') !== 'off');
   }
+})();
+
+// MiniGames: a level just reached morphs into its button (my design). Every level remembers whether the player
+// has seen it ready (level.revealed; the ones ready at load count as seen). A level that becomes ready while
+// its card isn't in view — Full closed, or another card on top — keeps its old look (primed: .is-pending, css)
+// and the morph plays the next time its card is on top in Full; in view, it plays at once. A level that drops
+// back (fewer spins, not joined, upcoming) is forgotten, so reaching it again plays it again.
+// The morph, ~1.7s: the old card charges (gold glow, ring pulses, a slight squeeze), then bursts — gold confetti,
+// a ring out of the stop as its lock pops off for the unlocked one — and grows into the gold button with a
+// springy overshoot, the old card fading out as the gold comes in; the call to action pops in, a light sweeps
+// across, and the next level (now the one to reach) fades up. Transform / opacity, plus the card's own height,
+// corners and glow. Reduced motion: no morph, the button just shows.
+(function levelReveal() {
+  const api = window.promoCards, screen = document.querySelector('.screen');
+  const mgCards = api?.list.filter(c => c.levels) || [];
+  if (!mgCards.length || !screen) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const statusOf = c => api.resolveStatus(c, window.promoParticipation?.minBetMet() ?? true);
+  mgCards.forEach(c => api.mgState(c, statusOf(c)).levels.forEach((l, k) => { c.levels[k].revealed = l.state === 'ready'; }));
+  const levelEls = c => [...document.querySelectorAll(`#${c.id} .progression .level`)];
+  // Ready levels the player hasn't seen yet (and forget the ones that dropped back below ready)
+  const unseen = c => {
+    const out = [];
+    api.mgState(c, statusOf(c)).levels.forEach((l, k) => {
+      if (l.state === 'ready') { if (!c.levels[k].revealed) out.push(k); }
+      else if (l.state !== 'played') c.levels[k].revealed = false;
+    });
+    return out;
+  };
+  // The old look over the new button: a copy of the level as it was (its count full), the gold layer, the old lock
+  function prime(el, c, k) {
+    if (!el || el.classList.contains('is-pending')) return;
+    const l = c.levels[k], tpl = document.createElement('template');
+    tpl.innerHTML = api.levelHtml({ ...l, state: 'progressing', count: l.at, total: l.at });
+    const card = el.querySelector(':scope > .level__card');
+    const ghost = document.createElement('span');
+    ghost.className = 'level--progressing level__ghost';
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.style.setProperty('--p', '1');
+    ghost.append(tpl.content.querySelector('.level__card'));
+    const gold = document.createElement('span');
+    gold.className = 'level__gold';
+    gold.innerHTML = '<i class="level__sheen"></i>';
+    card.prepend(gold);
+    card.append(ghost);
+    const lock = tpl.content.querySelector('.level__stop img');
+    lock.className = 'level__stop-ghost';
+    el.querySelector('.level__stop').append(lock);
+    el.classList.add('is-pending');
+  }
+  const unprime = el => {
+    el.querySelectorAll('.level__ghost, .level__gold, .level__stop-ghost, .level__pulse').forEach(n => n.remove());
+    el.classList.remove('is-pending');
+  };
+
+  const T = 1700, SPRING = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
+  const at = (opts = {}) => ({ duration: T, fill: 'both', ...opts });   // whole-morph timeline, offsets 0–1
+  function burst(el, card) {   // gold confetti out of the card, in all directions
+    const lr = el.getBoundingClientRect(), cr = card.getBoundingClientRect();
+    const scale = lr.width / el.offsetWidth || 1;
+    const cx = (cr.left - lr.left + cr.width / 2) / scale, cy = (cr.top - lr.top + cr.height / 2) / scale;
+    const shades = ['var(--accent-1-mid)', 'var(--accent-1-dark)', '#ffd54a', '#fff1b8'], r = Math.random;
+    for (let k = 0; k < 28; k++) {
+      const p = document.createElement('i');
+      p.className = 'fl-particle';
+      const w = 3 + r() * 3, h = w * (1.6 + r() * 0.8);
+      const x0 = cx + (r() - 0.5) * cr.width / scale * 0.7, y0 = cy + (r() - 0.5) * 30;
+      p.style.cssText = `width:${w}px;height:${h}px;left:${x0}px;top:${y0}px;--c:${shades[k % shades.length]}`;
+      el.append(p);
+      const a = r() * Math.PI * 2, d = 50 + r() * 90;
+      const dx = Math.cos(a) * d + (x0 - cx) * 0.4, dy = Math.sin(a) * d * 0.7 - 20;
+      const a0 = r() * 360, spin = (r() < 0.5 ? -1 : 1) * (300 + r() * 400), flip = (r() < 0.5 ? -1 : 1) * (360 + r() * 360);
+      const tf = (t, x, y, s) => `translate(${x}px, ${y}px) rotate(${a0 + spin * t}deg) rotateX(${flip * t}deg) scale(${s})`;
+      const anim = p.animate([
+        { transform: tf(0, 0, 0, 0.4), opacity: 0 },
+        { transform: tf(0.2, dx * 0.5, dy * 0.5, 1.1), opacity: 1, offset: 0.15 },
+        { transform: tf(0.8, dx, dy + 25, 0.9), opacity: 0.9, offset: 0.75 },   // falls a little at the end
+        { transform: tf(1, dx * 1.05, dy + 45, 0.5), opacity: 0 },
+      ], { duration: 900 + r() * 500, easing: 'cubic-bezier(0.15, 0.7, 0.3, 1)' });
+      anim.onfinish = anim.oncancel = () => p.remove();
+    }
+  }
+  function morph(el) {
+    if (!el?.classList.contains('is-pending')) return;
+    if (reduce.matches) { unprime(el); return; }
+    const card = el.querySelector(':scope > .level__card');
+    const q = sel => card.querySelector(sel);
+    const stop = el.querySelector('.level__stop');
+    const pulse = document.createElement('span');
+    pulse.className = 'level__pulse';
+    stop.append(pulse);
+    const meter = q('.level__ghost .level__meter') || q('.level__ghost .level__bar');
+    const next = el.nextElementSibling?.querySelector('.level__card');
+    const anims = [
+      // shape: squeeze while charging, then spring up into the button
+      card.animate([
+        { height: '64px', borderRadius: '100px', transform: 'scale(1)' },
+        { height: '64px', borderRadius: '100px', transform: 'scale(0.97)', offset: 0.22, easing: SPRING },
+        { height: '100px', borderRadius: '16px', transform: 'scale(1.04)', offset: 0.5, easing: 'ease-in-out' },
+        { height: '100px', borderRadius: '16px', transform: 'scale(1)', offset: 0.64 },
+        { height: '100px', borderRadius: '16px', transform: 'scale(1)' },
+      ], at()),
+      card.animate([   // gold glow building up, flaring at the burst, settling to the button's shadow
+        { boxShadow: '0 0 24px 0 rgba(168, 131, 52, 1)' },
+        { boxShadow: '0 0 26px 4px rgba(255, 213, 74, 0.9)', offset: 0.22 },
+        { boxShadow: '0 0 44px 10px rgba(255, 220, 120, 0.85)', offset: 0.34 },
+        { boxShadow: '0 0 24px 0 rgba(0, 0, 0, 0.5)' },
+      ], at({ easing: 'ease-out' })),
+      q('.level__ghost').animate([{ opacity: 1 }, { opacity: 1, offset: 0.26 }, { opacity: 0, offset: 0.42 }, { opacity: 0 }], at()),
+      q('.level__gold').animate([{ opacity: 0 }, { opacity: 0, offset: 0.24 }, { opacity: 1, offset: 0.36 }, { opacity: 1 }], at()),
+      q('.level__sheen').animate([
+        { transform: 'translateX(-150%) skewX(-20deg)' }, { transform: 'translateX(-150%) skewX(-20deg)', offset: 0.58, easing: 'ease-in-out' },
+        { transform: 'translateX(350%) skewX(-20deg)', offset: 0.86 }, { transform: 'translateX(350%) skewX(-20deg)' },
+      ], at()),
+      q(':scope > .level__text').animate([{ opacity: 0 }, { opacity: 0, offset: 0.36 }, { opacity: 1, offset: 0.5 }, { opacity: 1 }], at()),
+      q(':scope > .level__cta').animate([
+        { opacity: 0, transform: 'scale(0.4)' }, { opacity: 0, transform: 'scale(0.4)', offset: 0.42, easing: SPRING },
+        { opacity: 1, transform: 'scale(1)', offset: 0.66 }, { opacity: 1, transform: 'scale(1)' },
+      ], at()),
+      // stop: the lock swells and pops off, a ring bursts out, the unlocked stop springs in
+      el.querySelector('.level__stop-ghost').animate([
+        { opacity: 1, transform: 'scale(1)' }, { opacity: 1, transform: 'scale(1.2)', offset: 0.22 },
+        { opacity: 0, transform: 'scale(0.5) rotate(-25deg)', offset: 0.32 }, { opacity: 0, transform: 'scale(0.5)' },
+      ], at()),
+      stop.querySelector('img:not(.level__stop-ghost)').animate([
+        { opacity: 0, transform: 'scale(0.3)' }, { opacity: 0, transform: 'scale(0.3)', offset: 0.26, easing: SPRING },
+        { opacity: 1, transform: 'scale(1)', offset: 0.46 }, { opacity: 1, transform: 'scale(1)' },
+      ], at()),
+      pulse.animate([
+        { opacity: 0, transform: 'scale(1)' }, { opacity: 0.9, transform: 'scale(1)', offset: 0.24 },
+        { opacity: 0, transform: 'scale(3.2)', offset: 0.52 }, { opacity: 0, transform: 'scale(3.2)' },
+      ], at({ easing: 'ease-out' })),
+    ];
+    if (meter) anims.push(meter.animate([
+      { transform: 'scale(1)', filter: 'none' }, { transform: 'scale(1.18)', filter: 'drop-shadow(0 0 6px #ffd54a)', offset: 0.2 },
+      { transform: 'scale(1)', filter: 'none', offset: 0.3 }, { transform: 'scale(1)', filter: 'none' },
+    ], at()));
+    if (next) anims.push(next.animate([{ opacity: 0.35 }, { opacity: 0.35, offset: 0.55 }, { opacity: 1, offset: 0.8 }, { opacity: 1 }], at()));
+    setTimeout(() => { if (el.isConnected) burst(el, card); }, T * 0.24);
+    anims[0].finished.then(() => { unprime(el); anims.forEach(a => a.cancel()); }, () => {});
+  }
+
+  // In view = Full open with this card on top. Opening Full waits for the deck to drop in; a swipe, for the card to land.
+  const inView = c => screen.dataset.lpState === 'full' && document.getElementById(c.id)?.dataset.stack === '0';
+  const timers = new Map();
+  let openedAt = 0;
+  const OPEN_MS = 750, SWIPE_MS = 450;
+  const play = c => {
+    if (!inView(c)) return;
+    const els = levelEls(c);
+    unseen(c).forEach((k, n) => {
+      c.levels[k].revealed = true;
+      prime(els[k], c, k);
+      setTimeout(() => morph(els[k]), n * 350);
+    });
+  };
+  const schedule = (c, ms) => {
+    clearTimeout(timers.get(c));
+    timers.set(c, setTimeout(() => play(c), Math.max(ms, openedAt + OPEN_MS - performance.now())));
+  };
+  // A change (lp:status: participation, progress, spins, plays) re-renders the levels: prime the unseen ones again
+  document.addEventListener('lp:status', ({ detail: { card } }) => {
+    if (!card.levels) return;
+    const els = levelEls(card), todo = unseen(card);
+    todo.forEach(k => prime(els[k], card, k));
+    if (todo.length && inView(card)) schedule(card, 150);
+  });
+  new MutationObserver(() => {
+    if (screen.dataset.lpState !== 'full') return;
+    openedAt = performance.now();
+    mgCards.forEach(c => schedule(c, OPEN_MS));
+  }).observe(screen, { attributes: true, attributeFilter: ['data-lp-state'] });
+  const list = document.getElementById('promo-list');
+  if (list) new MutationObserver(recs => recs.forEach(r => {
+    const c = mgCards.find(x => x.id === r.target.id);
+    if (c && r.target.dataset.stack === '0' && r.oldValue !== '0') schedule(c, SWIPE_MS);
+  })).observe(list, { attributes: true, subtree: true, attributeFilter: ['data-stack'], attributeOldValue: true });
 })();
 
 // Mobile (≤ 700px): scale the 402px-wide screen to the viewport width and give it an unscaled

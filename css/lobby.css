@@ -143,6 +143,33 @@ img { display: block; }
   background: radial-gradient(circle, var(--section-open) 0 3.5px, transparent 4px);
 }
 .proto-radio:has(input:focus-visible) { outline: 2px solid var(--accent-1-bright); outline-offset: 2px; }
+/* Collapsible group (Mini Games): the label is the toggle, a chevron points down when closed, up when open */
+.proto-group { margin: 16px 0 0; }
+.proto-group > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 2px 0;
+  list-style: none;
+  cursor: pointer;
+}
+.proto-group > summary::-webkit-details-marker { display: none; }
+.proto-group > summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-right: 4px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.2s;
+}
+.proto-group[open] > summary::after { transform: translateY(1px) rotate(-135deg); }
+.proto-group > summary:hover { color: var(--white); }
+.proto-group > summary:focus-visible { outline: 2px solid var(--accent-1-bright); outline-offset: 2px; }
+.proto-group > .proto-radios { margin-top: 8px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Mini Games options: state presets (2 × 2), spins slider, a Played switch per level */
 .proto-presets { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .proto-presets .proto-toggle { justify-content: center; padding: 8px; }
@@ -993,13 +1020,12 @@ img { display: block; }
 
 /* MiniGames summary (.fl-slide--mg). Floating (Figma 7401:4208): the joystick icon, then in place of the number a
    46px ring (the card's ring, js/cards.js level) with the spins toward the next level in its middle — count
-   Roboto ExtraBold 10px, "/total" 8px, "SPINS" Medium 8px. Dropdown (my design, no room for a ring): a 64px bar
-   (the card's bar style) + "72/200 SPINS" in the strip's 14px type. --p (0–1, on .fl-open__info) from js applyMg.
+   Roboto ExtraBold 10px, "/total" 8px, "SPINS" Medium 8px. Dropdown (my design, no room for a ring): just
+   "72/200 SPINS" in the strip's 14px type (no bar, user's call). --p (0–1, on .fl-open__info) from js applyMg.
    A level ready to play (js armUnlock, .is-unlocked): "<LEVEL> UNLOCKED" takes the place of icon and ring. */
 .fl-slide--mg .fl-open__info { position: relative; gap: 0; }
 .fl-open__ring { position: absolute; inset: 0; display: grid; place-items: center; }
 .fl-open__ring .level__ring { position: static; width: 46px; height: 46px; }
-.fl-open__bar { display: none; }
 .fl-open__count { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .fl-open__info .fl-open__count > span { display: flex; align-items: flex-end; font-size: 10px; font-weight: 800; }
 .fl-open__count b { font-size: 10px; font-weight: 800; line-height: 0.711; }
@@ -1026,24 +1052,7 @@ img { display: block; }
 .fl-slide.fl-slide--mg:not(.is-unlocked)[data-pos] > .fl-open__unlocked,
 .fl-slide.fl-slide--mg:is(.is-ended, .is-lowbet)[data-pos] > .fl-open__unlocked { opacity: 0; }
 .fl-slide.fl-slide--mg.is-unlocked:not(.is-ended, .is-lowbet)[data-pos] > :is(.fl-open__mark, .fl-open__info) { opacity: 0; }
-.screen[data-lp-type="dropdown"] .fl-slide--mg .fl-open__info { gap: 6px; }
 .screen[data-lp-type="dropdown"] .fl-open__ring { display: none; }
-.screen[data-lp-type="dropdown"] .fl-slide:not(.is-lowbet, .is-ended) .fl-open__bar {   /* LowBet / Ended: just their words */
-  display: flex;
-  align-items: center;
-  width: 64px;
-  height: 4px;
-  border-radius: 100px;
-  background: var(--level-track);
-}
-.fl-open__bar i {
-  width: calc(var(--p) * 100%);
-  height: 5px;
-  border-radius: 100px;
-  background: var(--accent-1-mid);
-  box-shadow: 0 0 2px var(--black);
-  transition: width 0.5s ease;
-}
 .screen[data-lp-type="dropdown"] .fl-open__count { flex-direction: row; align-items: center; gap: 4px; }
 .screen[data-lp-type="dropdown"] .fl-open__info .fl-open__count > span,
 .screen[data-lp-type="dropdown"] .fl-open__count :is(b, small) { font-size: 14px; font-weight: 400; line-height: 1; }
@@ -2043,20 +2052,27 @@ img { display: block; }
   flex-direction: column;
   gap: 12px;
 }
-.progression__path::before {   /* "Path line": first stop's centre down to the last stop's top (that one is see-through) */
-  content: "";
-  position: absolute;
-  top: 32px;
-  bottom: 48px;
-  left: 14px;
-  width: 4px;
-  background: var(--white);
-}
 .level {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
 }
+/* "Path line", drawn per level so it runs from the first stop's centre to the last one's whatever their cards'
+   heights (a ready card is taller) and follows a card that's changing height: each level's piece covers its own
+   height + the gap below; the first starts at its stop's centre, the last ends at its stop's centre */
+.level::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: -12px;
+  left: 14px;
+  width: 4px;
+  background: var(--white);
+}
+.level:first-child::before { top: 50%; }
+.level:last-child::before { bottom: 50%; }
+.level:only-child::before { display: none; }
 .level__stop {
   position: relative;
   z-index: 1;
@@ -2100,7 +2116,8 @@ img { display: block; }
 .level--played .level__text strong,
 .level__prize { color: var(--level-played); }
 .level__prize { font-size: 16px; font-weight: 700; white-space: nowrap; text-shadow: 0 0 24px var(--level-played); }
-.level--ready .level__card {
+.level--ready > .level__card {   /* > : not the old card shown inside it while it morphs (.level__ghost) */
+  position: relative;
   height: 100px;
   flex-direction: column;
   align-items: stretch;
@@ -2114,8 +2131,46 @@ img { display: block; }
   font: inherit;
   cursor: pointer;
 }
-.level--ready .level__card:hover { filter: brightness(1.06); }
-.level--ready .level__card:active { filter: brightness(0.94); }
+.level--ready > .level__card:hover { filter: brightness(1.06); }
+.level--ready > .level__card:active { filter: brightness(0.94); }
+/* A level just reached morphs from its old card into the button (js/lobby.js levelReveal). Until it plays (Full
+   closed, or the card not on top: .is-pending) it still looks like the old card — a copy of it (.level__ghost)
+   over the button, which drops its gold (.level__gold carries it in) and hides its own content; the stop shows
+   the old lock (.level__stop-ghost) */
+.level--ready.is-pending > .level__card { height: 64px; border-radius: 100px; background: none; box-shadow: none; }
+.level--ready.is-pending > .level__card > :is(.level__text, .level__cta),
+.level--ready.is-pending .level__stop > img:not(.level__stop-ghost) { opacity: 0; }
+.level--ready > .level__card > :is(.level__text, .level__cta) { position: relative; z-index: 1; }
+.level.is-pending + .level .level__card { opacity: 0.35; }   /* the next level only comes up with the morph */
+.level__gold {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: linear-gradient(173.26deg, var(--accent-1-bright) 10.938%, var(--accent-1-mid) 65.625%, var(--accent-1-dark) 89.062%);
+  opacity: 0;
+}
+.level__sheen {   /* a light sweeping across the new gold */
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7) 50%, transparent);
+  transform: translateX(-150%) skewX(-20deg);
+}
+.level__ghost { position: absolute; inset: 0; z-index: 2; display: flex; border-radius: inherit; }
+.level__ghost > .level__card { height: 100%; border: 0; border-radius: inherit; }
+.level__pulse {   /* ring bursting out of the stop as it unlocks */
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--accent-1-bright);
+  border-radius: 50%;
+  box-shadow: 0 0 12px var(--accent-1-mid);
+  opacity: 0;
+  pointer-events: none;
+}
+.level > .fl-particle { z-index: 3; pointer-events: none; }
 .level__cta {
   display: flex;
   align-items: center;
@@ -2129,7 +2184,16 @@ img { display: block; }
 .level--progressing .level__text strong { color: var(--accent-1-mid); }
 /* Locked (my design): any level after the next one to reach — dimmed, no count, just "Locked" ("Not reached"
    once the promo has ended) */
-.level--locked .level__stop { opacity: 0.5; }
+/* Locked / progressing stops are see-through in Figma, so the path line would show through them: an opaque disc
+   behind each (the black 50% fill over a dark card), and a locked one's art dimmed on top of it */
+.level:is(.level--locked, .level--progressing) .level__stop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #141414;
+}
+.level--locked .level__stop > img { opacity: 0.5; }
 .level--locked .level__card { border-color: var(--accent-1-dark); }
 .level--locked .level__text { opacity: 0.6; }
 .level__locked {
@@ -2172,7 +2236,7 @@ img { display: block; }
   transform-origin: 28px 28px;
   filter: drop-shadow(0 0 1px #000);
 }
-.is-empty :is(.level__ring-fill, .level__bar i, .fl-open__bar i) { visibility: hidden; }   /* no spins yet: no dot from the round cap */
+.is-empty :is(.level__ring-fill, .level__bar i) { visibility: hidden; }   /* no spins yet: no dot from the round cap */
 /* Bar: the count right of the name, a 4px track under both, filled --p of the way (Figma's fill is a fixed
    73px; here it follows the count) */
 .level__bar { display: none; }
