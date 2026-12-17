@@ -12,6 +12,9 @@
     // (the summary shows its icon throughout). Artwork supplied by the user (not from Figma).
     // A promo without bg gets a plain gradient (css .card-bg--plain).
     sr: { name: 'Super Raffles', bg: 'assets/promo-bg-super-raffles.jpg', logo: 'assets/promo-logo-super-raffles.png' },
+    // Mini Games (Figma "LaunchpadCards_FullSize_MiniGames01" 7390:2516): no logo on the card; the artwork
+    // (7390:2566) with a layer of floating shapes over it (7390:2567, PROMOS layer: still, turned and blurred)
+    dw: { name: 'Daily Wheel', bg: 'assets/promo-bg-mini-games.jpg', layer: 'assets/promo-bg-mini-games-shapes.png' },
   };
 
   const RAFFLE_PRIZES = {
@@ -89,6 +92,26 @@
       ...PRIZE_DROPS, id: 'promo-prizedrops-m4', name: 'Prize Drops Month 4', title: 'Rewards Burst - Prize Drops Month 4',
       participation: 'joined', ended: true, countdown: ENDED,
     },
+    // Mini Games: a progression of levels, each a game, in place of the logo and main attraction. Level states:
+    // 'played' (with its prize), 'ready' (a button to play it), 'progressing' (count of total, shown as a ring
+    // or a bar: prototype option Mini Games → style, js/lobby.js). No Compact summary yet (design to come).
+    {
+      id: 'promo-minigames', name: 'Daily Wheel', title: 'Daily Wheel', promo: 'dw', icon: 'joystick',
+      participation: 'joined', countdown: RUNNING,
+      stats: [{ label: 'NEXT PLAY', value: '72/200 SPINS' }],
+      levels: [
+        { name: 'Base', game: 'Wheel', state: 'played', prize: 'Won €5.00' },
+        { name: 'Boosted', game: 'Rocket', state: 'ready', cta: 'Fly now' },
+        { name: 'Premium', game: 'Pinball', state: 'progressing', count: 72, total: 200, unit: 'SPINS' },
+      ],
+      minBet: '€0.20', cta: 'See the Games', ctaOpens: 'games',
+      sections: [
+        // Figma's column labels; its rows are the raffle prizes (placeholder)
+        { key: 'prizes', label: 'My Prizes', body: () => prizesSection({ labels: ['Rank', 'Prize'], rows: RAFFLE_PRIZES.rows }) },
+        { key: 'games', label: 'Games', body: () => gamesSection() },
+        { key: 'rules', label: 'Rules', body: () => rulesSection() },
+      ],
+    },
   ];
 
   // ---------- Components ----------
@@ -144,12 +167,53 @@
   const promoLogo = promo => `
     <div class="promo-logo" data-node-id="7247:81515"><img src="${promo.logo}" alt="${promo.name}"></div>`;
 
-  // Figma "info" 7247:81518: main attraction, min bet, optional call to action
+  // Figma "info" 7247:81518: main attraction (optional: Mini Games has none), min bet, optional call to action
+  // (opens the first section, or the one named in ctaOpens)
   const promoInfo = card => `
     <div class="promo-info" data-node-id="7247:81518">
-      <div class="main-attraction"><span>${card.attraction.label}</span><strong>${card.attraction.value}</strong></div>
+      ${card.attraction ? `<div class="main-attraction"><span>${card.attraction.label}</span><strong>${card.attraction.value}</strong></div>` : ''}
       <p class="promo-info__min-bet">min bet: ${card.minBet}</p>
-      ${card.cta ? `<button class="btn btn--attention" type="button">${card.cta}</button>` : ''}
+      ${card.cta ? `<button class="btn btn--attention" type="button"${card.ctaOpens ? ` data-opens="${card.id}-${card.ctaOpens}"` : ''}>${card.cta}</button>` : ''}
+    </div>`;
+
+  // Figma "Progression" 7390:2609 (Mini Games): the levels down a path, each a stop on the line + a card.
+  // Played: green, with its prize. Ready: gold button. Progressing: count of total as a ring (Figma 7390:2516,
+  // "circle") or a bar under the name (7397:3282, "bar"); both are in the markup, css shows the one picked
+  // (data-mg-style on .screen). --p = how far along, 0–1.
+  const levelText = l => `<span class="level__text"><strong>${l.name}</strong><span>Game: ${l.game}</span></span>`;
+  const level = l => {
+    if (l.state === 'played') return `
+          <div class="level level--played">
+            <span class="level__stop"><img src="assets/mini-games/tick.svg" width="24" height="24" alt=""></span>
+            <div class="level__card">${levelText(l)}<strong class="level__prize">${l.prize}</strong></div>
+          </div>`;
+    if (l.state === 'ready') return `
+          <div class="level level--ready">
+            <span class="level__stop"><img src="assets/mini-games/stop-ready.svg" alt=""></span>
+            <button class="level__card" type="button">${levelText(l)}<span class="level__cta">${l.cta}<img src="assets/mini-games/play.svg" width="33" height="33" alt=""></span></button>
+          </div>`;
+    return `
+          <div class="level level--progressing" style="--p:${(l.count / l.total).toFixed(3)}">
+            <span class="level__stop"><img src="assets/mini-games/stop-locked.svg" alt=""></span>
+            <div class="level__card">
+              <div class="level__main">
+                ${levelText(l)}
+                <span class="level__meter">
+                  <svg class="level__ring" viewBox="0 0 56 56" aria-hidden="true">
+                    <circle class="level__ring-out" cx="28" cy="28" r="26.78"/><circle class="level__ring-in" cx="28" cy="28" r="24.78"/>
+                    <circle class="level__ring-fill" cx="28" cy="28" r="24.78" pathLength="100"/>
+                  </svg>
+                  <span class="level__count"><span><b>${l.count}</b><small>/${l.total}</small></span><small>${l.unit}</small></span>
+                </span>
+              </div>
+              <span class="level__bar" aria-hidden="true"><i></i></span>
+            </div>
+          </div>`;
+  };
+  const progression = card => `
+    <div class="progression" data-node-id="7390:2609">
+      <div class="progression__path">${card.levels.map(level).join('')}
+      </div>
     </div>`;
 
   // Figma "PromoInfoHandle": opens the section below it (accordion in js/lobby.js)
@@ -265,7 +329,8 @@
   const cardBg = promo => (promo.fx === 'bokeh'
     ? `<div class="card-bg card-bg--bokeh" aria-hidden="true"><img src="${promo.bg}" alt="">`
       + `${promo.spin ? `<img class="card-bg__spin" src="${promo.spin}" alt="">` : ''}${bokeh()}</div>`
-    : promo.bg ? `<div class="card-bg" aria-hidden="true"><img src="${promo.bg}" alt=""></div>`
+    : promo.bg ? `<div class="card-bg" aria-hidden="true"><img src="${promo.bg}" alt="">`
+      + `${promo.layer ? `<img class="card-bg__layer" src="${promo.layer}" alt="">` : ''}</div>`
       : '<div class="card-bg card-bg--plain" aria-hidden="true"></div>');
 
   // Figma "Promo Card - Raffles" 7247:81472: artwork background, title, then Main + section handles.
@@ -280,7 +345,8 @@
         <div class="promo-main" data-node-id="7247:81482">
           ${statsBar(card)}
           <div class="promo-status-row">${promoStatus(card, true)}</div>
-          ${promoLogo(promo)}
+          ${promo.logo ? promoLogo(promo) : ''}
+          ${card.levels ? progression(card) : ''}
           ${promoInfo(card)}
         </div>
         ${card.sections.map(s => {

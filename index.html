@@ -11,7 +11,7 @@
   <title>Launchpad v3 – Prototype</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400&family=Roboto:wght@300;400;500;600;700;900&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400&family=Roboto:wght@300;400;500;600;700;800;900&display=swap">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/lobby.css">
 </head>
@@ -228,6 +228,13 @@
     <button class="proto-toggle" type="button" id="toggle-swipe-hint" aria-pressed="true">
       Swipe hint <span class="proto-toggle__switch" aria-hidden="true"></span>
     </button>
+
+    <!-- Mini Games card: how the progressing level's count shows (js/lobby.js miniGamesOptions) -->
+    <fieldset class="proto-radios">
+      <legend class="proto-controls__label">Mini Games</legend>
+      <label class="proto-radio"><input type="radio" name="mg-style" value="circle" checked> Circle</label>
+      <label class="proto-radio"><input type="radio" name="mg-style" value="bar"> Bar</label>
+    </fieldset>
   </aside>
   </div>
   </div>

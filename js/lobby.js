@@ -78,8 +78,8 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     });
   });
 
-  // "Swap Tickets for Prizes" button on Main opens the Swap Tickets section
-  card.querySelector('.promo-main .btn--attention')?.addEventListener('click', () => open(1));
+  // "Swap Tickets for Prizes" button on Main opens the Swap Tickets section (one naming its section: below)
+  card.querySelector('.promo-main .btn--attention:not([data-opens])')?.addEventListener('click', () => open(1));
   // Any [data-opens="<section id>"] in the card opens that section (e.g. Prize Drops "Not Active" → Games)
   card.querySelectorAll('[data-opens]').forEach(btn => {
     const i = panels.findIndex(p => p.id === btn.dataset.opens);
@@ -865,6 +865,20 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   });
 
   select(new URLSearchParams(location.search).get('game'));
+})();
+
+// Mini Games options (right-hand prototype panel). Style: the progressing level's count as a ring ("circle",
+// Figma 7390:2516) or a bar (7397:3282) — data-mg-style on .screen, css picks. Deep link with ?mgstyle=bar.
+(function miniGamesOptions() {
+  const screen = document.querySelector('.screen');
+  const radios = [...document.querySelectorAll('input[name="mg-style"]')];
+  if (!screen) return;
+  const set = style => {
+    screen.dataset.mgStyle = style;
+    radios.forEach(r => { r.checked = r.value === style; });
+  };
+  radios.forEach(r => r.addEventListener('change', () => set(r.value)));
+  set(new URLSearchParams(location.search).get('mgstyle') === 'bar' ? 'bar' : 'circle');
 })();
 
 // Promo participation (right-hand prototype panel). "Set participation" opens a table with, per promotion,

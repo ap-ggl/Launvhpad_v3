@@ -28,6 +28,9 @@
   --icon-background: #192b3f;
   --section-open: #007d13;          /* prototype toggles */
   --notice: #f56000;                /* Prize Drops "Switch game to participate" */
+  --level-played: #00da3a;          /* Mini Games progression: played level (Figma raw colour, no variable) */
+  --ink: #1b1d29;                   /* Mini Games progression: text on the gold "ready" level */
+  --level-track: rgba(166, 166, 168, 0.35);   /* Mini Games progression: empty part of the ring / bar */
 
   /* Launchpad colours
      --lp-tint-rgb: launchpad background gradient colour, as "r, g, b" so it can take alpha */

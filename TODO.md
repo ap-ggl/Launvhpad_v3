@@ -16,6 +16,9 @@
 ## Promotions
 - [x] Change Super Raffles to not be Rewards Burst
 - [x] Super Raffles background
+- [x] Mini Games card (Full, circle / bar progress)
+- [ ] Mini Games functionality
+- [ ] Mini Games Compact summary
 
 ## Icons
 - [x] Icon style

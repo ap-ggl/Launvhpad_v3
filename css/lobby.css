@@ -1050,6 +1050,19 @@ img { display: block; }
    dots are off. The logo keeps its colours. */
 .promo-card[data-status="ended"] :is(.card-bg > img, .card-bg--plain) { filter: grayscale(1); }
 .promo-card[data-status="ended"] .card-bg__spin { animation-play-state: paused; }
+.promo-card[data-status="ended"] .card-bg img.card-bg__layer { filter: grayscale(1) blur(2px); }
+/* A still layer over the artwork (PROMOS layer; Mini Games' floating shapes, Figma 7390:2567): 2.2× the card's
+   width, its full height (cover), turned 29° and softly blurred, centred */
+.card-bg img.card-bg__layer {   /* beats .card-bg img */
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 220.7%;
+  height: 100%;
+  translate: -50% -50%;
+  rotate: 28.95deg;
+  filter: blur(2px);
+}
 .promo-card[data-status="ended"] .card-bg--bokeh i { display: none; }
 /* Animated background (js/cards.js cardBg, PROMOS fx 'bokeh'; my design, not in Figma): the promo artwork with
    bokeh dots in the artwork's own bokeh colours (champagne gold, lavender) shooting across the card: each <i> is a
@@ -1902,6 +1915,154 @@ img { display: block; }
   font-weight: 500;
   text-align: center;
   color: var(--transp-white-75);
+}
+
+/* ---------- Mini Games progression (Figma "Progression" 7390:2609) ----------
+   Levels down a white path line: each a 32px stop on the line + a card. Played (green pill, prize on the
+   right), Ready (gold button, 100 tall), Progressing (dark pill, count of total). The progressing count is a ring
+   at the pill's right end (Figma 7390:2516, "circle") or a bar under the name (7397:3282, "bar"):
+   data-mg-style on .screen (prototype option Mini Games). */
+.progression { flex: none; width: 100%; padding: 2px 12px; }
+.progression__path {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.progression__path::before {   /* "Path line": first stop's centre down to the last stop's top (that one is see-through) */
+  content: "";
+  position: absolute;
+  top: 32px;
+  bottom: 48px;
+  left: 14px;
+  width: 4px;
+  background: var(--white);
+}
+.level {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.level__stop {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+/* Ready / locked stops: Figma exports with their glow, 80px around the 32px stop */
+.level__stop > img { position: absolute; inset: -24px; width: 80px; height: 80px; max-width: none; }
+.level--played .level__stop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--white);
+  border-radius: 50%;
+  background: var(--level-played);
+  box-shadow: 0 0 24px var(--level-played), inset 0 0 12px rgba(0, 0, 0, 0.5);
+}
+.level--played .level__stop > img { position: static; inset: auto; width: 24px; height: 24px; }
+.level__card {
+  flex: 1 0 0;
+  min-width: 0;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: 12px 22px;
+  border: 1px solid var(--accent-1-mid);
+  border-radius: 100px;
+  background: var(--transp-black-50);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  line-height: 1.1;
+  color: var(--white);
+}
+.level__text { display: flex; flex-direction: column; text-align: left; }
+.level__text strong { font-size: 16px; font-weight: 700; }
+.level__text span { font-size: 12px; }
+.level--played .level__card { border-color: var(--level-played); box-shadow: 0 0 24px rgba(0, 218, 58, 0.25); }
+.level--played .level__text strong,
+.level__prize { color: var(--level-played); }
+.level__prize { font-size: 16px; font-weight: 700; white-space: nowrap; text-shadow: 0 0 24px var(--level-played); }
+.level--ready .level__card {
+  height: 100px;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 14px 22px;
+  border-radius: 16px;
+  background: linear-gradient(173.26deg, var(--accent-1-bright) 10.938%, var(--accent-1-mid) 65.625%, var(--accent-1-dark) 89.062%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.5);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.level--ready .level__card:hover { filter: brightness(1.06); }
+.level--ready .level__card:active { filter: brightness(0.94); }
+.level__cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 26px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.level--progressing .level__card { box-shadow: 0 0 24px var(--accent-1-dark); }
+.level--progressing .level__text strong { color: var(--accent-1-mid); }
+.level__main { flex: 1 0 0; min-width: 0; display: flex; align-items: center; justify-content: space-between; }
+.level__count { display: flex; align-items: flex-end; gap: 2px; color: var(--white); white-space: nowrap; line-height: 0.8; }
+.level__count > span { display: flex; align-items: flex-end; font-weight: 800; }
+.level__count b { font-size: 12px; font-weight: 800; }
+.level__count small { font-size: 8px; }
+.level__count > small { font-weight: 500; }
+/* Circle: a 58px ring at the pill's right end (2px in), the count in its middle */
+.screen:not([data-mg-style="bar"]) .level--progressing .level__card { padding: 2px 2px 2px 22px; }
+.level__meter { position: relative; flex: none; }
+.screen:not([data-mg-style="bar"]) .level__meter { width: 58px; height: 58px; }
+.screen:not([data-mg-style="bar"]) .level__count {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  flex-direction: column;
+  align-items: center;
+}
+.level__ring { position: absolute; inset: 1px; width: 56px; height: 56px; }
+.level__ring circle { fill: none; stroke-width: 2; }
+.level__ring-out { stroke: rgba(107, 107, 107, 0.35); }
+.level__ring-in { stroke: var(--level-track); }
+.level__ring .level__ring-fill {   /* from 12 o'clock, clockwise, --p of the way round */
+  stroke: var(--accent-1-mid);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: calc(var(--p) * 100) 100;
+  transform: rotate(-90deg);
+  transform-origin: 28px 28px;
+  filter: drop-shadow(0 0 1px #000);
+}
+/* Bar: the count right of the name, a 4px track under both, filled --p of the way (Figma's fill is a fixed
+   73px; here it follows the count) */
+.level__bar { display: none; }
+.screen[data-mg-style="bar"] .level__ring { display: none; }
+.screen[data-mg-style="bar"] .level--progressing .level__card { flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; padding: 2px 22px; }
+.screen[data-mg-style="bar"] .level__main { flex: none; align-items: flex-end; }
+.screen[data-mg-style="bar"] .level__bar {
+  display: flex;
+  align-items: center;
+  height: 4px;
+  border-radius: 100px;
+  background: var(--level-track);
+}
+.level__bar i {
+  width: calc(var(--p) * 100%);
+  height: 5px;
+  border-radius: 100px;
+  background: var(--accent-1-mid);
+  box-shadow: 0 0 2px var(--black);
 }
 
 /* ---------- Accordion handles (Figma "PromoInfoHandle" 7247:81527) ----------
