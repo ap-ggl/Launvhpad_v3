@@ -101,9 +101,9 @@
       id: 'promo-minigames', name: 'MiniGames', title: 'MiniGames', promo: 'dw', icon: 'joystick',
       participation: 'joined', countdown: RUNNING,
       stats: [{ label: 'NEXT PLAY', value: '' }],   // spins toward the next level, or all levels unlocked (nextPlay)
-      spins: 72,
+      spins: 0,   // starts fresh: no spins, nothing played
       levels: [
-        { name: 'Base', game: 'Wheel', at: 10, cta: 'Spin now', prize: '€5.00', played: true },
+        { name: 'Base', game: 'Wheel', at: 10, cta: 'Spin now', prize: '€5.00', played: false },
         { name: 'Boosted', game: 'Rocket', at: 50, cta: 'Fly now', prize: '€20.00', played: false },
         { name: 'Premium', game: 'Pinball', at: 200, cta: 'Play now', prize: '10 Free Games', played: false },
       ],

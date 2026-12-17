@@ -460,12 +460,13 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
     s.classList.toggle('is-ended', status === 'ended');
     s.dataset.status = status;   // colours the promo icon (css)
   };
-  // MiniGames (.fl-slide--mg): the ring / bar and count show the spins toward the next level; with a level ready
-  // to play, that level's mark, full ("50/50"), and halfway through its time on top "<Level> UNLOCKED" takes the
-  // place of icon and ring (.is-unlocked; armUnlock). With nothing else in the rotation it keeps alternating.
+  // MiniGames (.fl-slide--mg): the ring and count show the spins toward the next level, as the card's NEXT PLAY
+  // (all reached: the last level's, full); with a level ready to play, halfway through its time on top
+  // "<Level> UNLOCKED" takes the place of icon and ring (.is-unlocked; armUnlock). With nothing else in the
+  // rotation it keeps alternating.
   const applyMg = (s, card, status) => {
     const { next, ready } = window.promoCards.mgState(card, status);
-    const show = ready ? { count: ready.at, total: ready.at } : next;
+    const show = next;
     const info = s.querySelector('.fl-open__info');
     info.style.setProperty('--p', (show.count / show.total).toFixed(3));
     info.classList.toggle('is-empty', !show.count);
@@ -1056,7 +1057,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
 //   Style: the progressing level's count as a ring ("circle", Figma 7390:2516) or a bar (7397:3282) — data-mg-style
 //     on .screen, css picks (Full only: Compact is a ring in Floating, a bar in Dropdown). Deep link ?mgstyle=bar.
 //   State (presets from the user's planning mock): Upcoming (not started, starts in 1d 04h, not joined), Opt in
-//     (live, not joined), Joined (Base played, Boosted ready, 72/200 to Premium), Ended (Base + Boosted played,
+//     (live, not joined), Joined (live, joined, from 0 spins, nothing played), Ended (Base + Boosted played,
 //     120/200: Premium not reached).
 //   Spins (0–200, cumulative) and Played per level, to put it in any other state. Spins only count once joined:
 //     both are off while it's not joined or upcoming; a level can be played once its spins are reached, and
@@ -1112,7 +1113,7 @@ document.querySelectorAll('.promo-card').forEach(function promoAccordion(card) {
   const PRESETS = {
     upcoming: () => { setSpins(0); plays([]); pp.set(card, 'not-joined'); pp.progress(card, 'upcoming'); },
     optin: () => { live(); setSpins(0); plays([]); pp.set(card, 'not-joined'); },
-    joined: () => { live(); setSpins(72); plays([true]); pp.set(card, 'joined'); },
+    joined: () => { live(); setSpins(0); plays([]); pp.set(card, 'joined'); },
     ended: () => { setSpins(120); plays([true, true]); pp.set(card, 'joined'); pp.progress(card, 'end'); },
   };
   presets.addEventListener('click', e => {
